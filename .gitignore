@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+
+# Installable copies of each version. Too large for Git, so they are only kept in this folder.
+versions/

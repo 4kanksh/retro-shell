@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The handheld themes. Look in Ui.kt has the same colours. -->
+<resources>
+    <color name="sage">#ABB894</color>
+    <color name="cream">#E6E3D9</color>
+    <color name="ink">#1A2017</color>
+    <color name="navy">#1E2740</color>
+    <color name="sky">#6B9DF0</color>
+</resources>

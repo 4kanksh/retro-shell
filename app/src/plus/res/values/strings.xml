@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Retro Shell Plus</string>
+    <string name="tutorial_settings_body">Hold an empty spot on the home screen to open settings. There you can change the theme, block YouTube Shorts and Instagram Reels, and more.</string>
+</resources>

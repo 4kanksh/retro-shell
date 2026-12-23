@@ -1,0 +1,56 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "app.minimal"
+    compileSdk = 35
+
+    defaultConfig {
+        // Can't change after release: a phone would see another ID as another app.
+        applicationId = "app.retroshell"
+        minSdk = 29
+        targetSdk = 35
+        versionCode = 6
+        versionName = "1.5"
+        buildConfigField("boolean", "HAS_CONTROLS", "false")
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    buildTypes {
+        // Retro Shell. Signed with this computer's own key, so that it can be installed from a file.
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        // Retro Shell Plus, with the features that need the accessibility permission: blocking, double-tap to lock and session
+        // lengths. The others leave them out, because banking apps object to that permission. src/plus adds the service.
+        create("plus") {
+            initWith(getByName("release"))
+            versionNameSuffix = "-plus"
+            buildConfigField("boolean", "HAS_CONTROLS", "true")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+androidComponents {
+    // Test builds are an app of their own, next to a released one.
+    onVariants { variant ->
+        if (variant.buildType != "release" && variant.buildType != "plus") variant.applicationId.set("app.minimal.dev")
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}
