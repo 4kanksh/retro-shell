@@ -38,7 +38,7 @@ A short pause works: in a [six-week study](https://pmc.ncbi.nlm.nih.gov/articles
 | **Day** | Black text on white | None | No |
 | **Terminal** | A glowing green computer screen | None | No |
 | **CRT** | Terminal on a curved old monitor | None | No |
-| **Cassette** | An old handheld game | Light sage, Light cream, Dark sage, Dark navy, Black, White | A cassette with turning reels |
+| **Cassette** | An old handheld game | Light sage, Light cream, Dark sage, Dark navy, Black, White | A cassette with the song written on it by hand, turning reels and built-in keys |
 | **Radio** | An old handheld game | The same six colours | A radio with jumping bars |
 | **iPod** | A small screen above a click wheel | Charcoal, Dimmed silver, Lightly smoked | Album cover in dots, controlled with the wheel |
 
@@ -77,6 +77,6 @@ With JDK 17 and the Android SDK:
 
 ## Credits
 
-The fonts DotGothic16, Press Start 2P and Pixelify Sans are used under the SIL Open Font License, included in the app.
+The fonts DotGothic16, Press Start 2P, Pixelify Sans and Nothing You Could Do are used under the SIL Open Font License, included in the app.
 
 iPod is a trademark of Apple Inc. This project isn't affiliated with Apple, Spotify, Google or Meta.

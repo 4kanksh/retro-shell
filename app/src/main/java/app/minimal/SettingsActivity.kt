@@ -32,7 +32,7 @@ class SettingsActivity : BaseActivity() {
             isFillViewport = true
             addView(rows)
         })
-        if (savedInstanceState?.getBoolean(EXPLAIN) == true) rows.post { if (!isFinishing) explainMusic() }
+        if (savedInstanceState?.getBoolean(EXPLAIN) == true) rows.post { if (!isFinishing) explainLook() }
         val repository = AppRepository(this)
         loader.execute {
             val loaded = repository.load()
@@ -106,7 +106,7 @@ class SettingsActivity : BaseActivity() {
         return if (!prefs.showMusic) R.string.off else if (needsMusicAccess()) R.string.music_not_set_up else R.string.on
     }
 
-    private fun needsMusicAccess() = MusicAccess.isAvailable(this) && !MusicAccess.isAllowed(this)
+    private fun needsMusicAccess() = MusicAccess.isMissing(this)
 
     private fun changeMusic() {
         if (prefs.showMusic && needsMusicAccess()) return askForMusic(ui)
@@ -114,6 +114,9 @@ class SettingsActivity : BaseActivity() {
         render()
         if (prefs.showMusic) explainMusic()
     }
+
+    /** After a new theme: the iPod explains its wheel the first time, the others what their player needs. */
+    private fun explainLook() = if (ui.look.pod == null) explainMusic() else startActivity(Intent(this, PodTipsActivity::class.java))
 
     /** Says what the player still needs, if anything. */
     private fun explainMusic() {
@@ -201,7 +204,7 @@ class SettingsActivity : BaseActivity() {
             MenuItem(getString(look.label)) {
                 if (look == ui.look) return@MenuItem
                 prefs.look = look
-                explainAfterRestart = true
+                explainAfterRestart = !prefs.knowsPod
                 recreate()
             }
         },

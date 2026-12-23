@@ -29,6 +29,7 @@ class PodActions(
     val open: (AppEntry) -> Unit,
     val options: (AppEntry) -> Unit,
     val openMusic: () -> Unit,
+    val setUpMusic: () -> Unit,
     val openClock: () -> Unit,
     val openScreenTime: () -> Unit,
     val openSettings: () -> Unit,
@@ -87,6 +88,12 @@ class PodHome(
     private val leftLabel = line("", 20)
     private val rightLabel = line("", 20)
     private val musicScreen = ui.column()
+
+    /** Takes the place of the player until the phone may tell which song is playing. */
+    private val setupScreen = ui.column()
+    private val setupRow = line(context.getString(R.string.pod_setup), 23)
+    private val setupHint = line("", 18, pod.quiet)
+    private var needsSetup = false
 
     private val screen = ui.column()
     val wheel = PodWheel(context, pod, ::turn, ::press)
@@ -167,6 +174,37 @@ class PodHome(
                 true
             }
         }
+        val setupTitle = line(context.getString(R.string.pod_setup_title), 24)
+        val setupBody = line(context.getString(R.string.pod_setup_body), 18, pod.quiet).apply {
+            isSingleLine = false
+            maxLines = 2
+        }
+        listOf(setupTitle, setupBody, setupHint).forEach { it.gravity = Gravity.CENTER_HORIZONTAL }
+        setupRow.apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(pod.dim)
+            setOnClickListener { actions.setUpMusic() }
+        }
+        setupScreen.apply {
+            addView(Space(context), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(Note(context), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            listOf(setupTitle, setupBody).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+            addView(Space(context), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(setupRow)
+            addView(setupHint, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            setOnLongClickListener {
+                actions.openSettings()
+                true
+            }
+        }
+        fix(setupRow, height = 46)
+        sizes += {
+            setupTitle.setPadding(px(12), px(18), px(12), px(6))
+            setupBody.setPadding(px(12), 0, px(12), 0)
+            setupHint.setPadding(px(12), px(16), px(12), px(20))
+            setupRow.setPadding(px(12), 0, px(12), 0)
+            setupRow.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, Arrow(ui.look.foreground, maxOf(1, px(2))), null)
+        }
         fix(progress, height = 9)
         sizes += {
             musicScreen.setPadding(px(12), px(20), px(12), px(28))
@@ -181,6 +219,7 @@ class PodHome(
                 FrameLayout(context).apply {
                     addView(appsScreen)
                     addView(musicScreen)
+                    addView(setupScreen)
                 },
                 LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f),
             )
@@ -304,7 +343,6 @@ class PodHome(
     private fun showMusic(value: Boolean) {
         isMusic = value
         appsScreen.visibility = if (value) View.GONE else View.VISIBLE
-        musicScreen.visibility = if (value) View.VISIBLE else View.GONE
         removeCallbacks(hideVolume)
         showsVolume = false
         refresh()
@@ -392,7 +430,11 @@ class PodHome(
         Wheel.Part.NEXT -> NowPlaying.pressOrSend(context, KeyEvent.KEYCODE_MEDIA_NEXT)
         Wheel.Part.PREVIOUS -> NowPlaying.pressOrSend(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
         Wheel.Part.PLAY -> NowPlaying.pressOrSend(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-        Wheel.Part.BUTTON -> if (isMusic) actions.openMusic() else apps.getOrNull(selected)?.let(actions.open) ?: Unit
+        Wheel.Part.BUTTON -> when {
+            !isMusic -> apps.getOrNull(selected)?.let(actions.open) ?: Unit
+            needsSetup -> actions.setUpMusic()
+            else -> actions.openMusic()
+        }
     }
 
     // The song
@@ -401,6 +443,9 @@ class PodHome(
         val music = NowPlaying.current()
         val song = music.track
         shown = song
+        needsSetup = song == null && MusicAccess.isMissing(context)
+        musicScreen.visibility = if (isMusic && !needsSetup) View.VISIBLE else View.GONE
+        setupScreen.visibility = if (isMusic && needsSetup) View.VISIBLE else View.GONE
         showHeading()
         strip.text = when {
             song == null -> context.getString(R.string.music_nothing)
@@ -447,7 +492,9 @@ class PodHome(
                 progress.share = share
                 leftLabel.text = context.getString(R.string.pod_volume)
                 rightLabel.text = context.getString(R.string.battery, (share * 100).roundToInt())
+                setupHint.text = context.getString(R.string.pod_setup_volume, leftLabel.text, rightLabel.text)
             } else {
+                setupHint.text = context.getString(R.string.help_button)
                 progress.share = music.progress(now)
                 leftLabel.text = if (music.track == null) "" else Music.time(music.position(now))
                 rightLabel.text = if (length > 0) "-${Music.time(length - music.position(now))}" else ""
@@ -510,21 +557,37 @@ class PodHome(
             canvas.save()
             canvas.clipRect(place)
             canvas.drawColor(ui.look.background)
-            val note = PixelIcon.MUSIC.dots
-            val dot = width / 20
-            val left = (width - note[0].length * dot) / 2
-            val top = (height - note.size * dot) / 2
-            note.forEachIndexed { y, row ->
-                row.forEachIndexed { x, mark ->
-                    if (mark == '#') {
-                        val startX = (left + x * dot).toFloat()
-                        val startY = (top + y * dot).toFloat()
-                        canvas.drawRect(startX, startY, startX + dot, startY + dot, line)
-                    }
-                }
-            }
+            drawNote(canvas, width, height, width / 20, line)
             canvas.restore()
         }
+    }
+
+    /** A music note in the middle, made of square dots. */
+    private fun drawNote(canvas: Canvas, width: Int, height: Int, dot: Int, paint: Paint) {
+        val note = PixelIcon.MUSIC.dots
+        val left = (width - note[0].length * dot) / 2
+        val top = (height - note.size * dot) / 2
+        note.forEachIndexed { y, row ->
+            row.forEachIndexed { x, mark ->
+                if (mark == '#') {
+                    val startX = (left + x * dot).toFloat()
+                    val startY = (top + y * dot).toFloat()
+                    canvas.drawRect(startX, startY, startX + dot, startY + dot, paint)
+                }
+            }
+        }
+    }
+
+    private inner class Note(context: Context) : View(context) {
+        private val paint = Paint().apply { color = ui.look.foreground }
+
+        init {
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
+        override fun onMeasure(width: Int, height: Int) = setMeasuredDimension(px(6) * 11, px(6) * 10)
+
+        override fun onDraw(canvas: Canvas) = drawNote(canvas, width, height, px(6), paint)
     }
 
     private inner class Progress(context: Context) : View(context) {

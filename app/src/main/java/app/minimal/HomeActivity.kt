@@ -191,7 +191,9 @@ class HomeActivity : BaseActivity() {
                 if (ui.look.shades == null && podHome == null) {
                     screenTime.text = today
                 } else {
-                    todayText = getString(R.string.time_and_opens, ui.duration(total), opens)
+                    // The cassette screen has the least room, so it leaves out the number of openings.
+                    val isShort = podHome == null && prefs.musicStyle == MusicStyle.CASSETTE
+                    todayText = if (isShort) ui.duration(total) else getString(R.string.time_and_opens, ui.duration(total), opens)
                     screenTime.text = todayText
                     screenTime.contentDescription = getString(R.string.time_and_opens_description, today, opens)
                 }
@@ -313,6 +315,7 @@ class HomeActivity : BaseActivity() {
                 open = ::open,
                 options = ::showFavouriteMenu,
                 openMusic = ::openMusic,
+                setUpMusic = { askForMusic(ui) },
                 openClock = { openSystemApp(Intent(AlarmClock.ACTION_SHOW_ALARMS)) },
                 openScreenTime = { startActivity(Intent(this, ScreenTimeActivity::class.java)) },
                 openSettings = ::openSettings,
@@ -335,6 +338,7 @@ class HomeActivity : BaseActivity() {
     private fun showMusic() {
         podHome?.let { return it.refresh() }
         val wanted = prefs.musicStyle.takeIf { hasPlayer() }
+        if (ui.look.shades != null) spaceClock(isTight = wanted == MusicStyle.CASSETTE)
         if (player != null && player?.style != wanted) {
             content.removeView(player)
             player = null
@@ -352,12 +356,16 @@ class HomeActivity : BaseActivity() {
             content.addView(new, content.indexOfChild(warning), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
                 topMargin = ui.dp(8)
                 // Keeps the first app clear of the buttons.
-                bottomMargin = ui.dp(20)
+                bottomMargin = ui.dp(if (wanted == MusicStyle.CASSETTE) 12 else 20)
             })
         }
         shown.refresh()
         makeRoom()
     }
+
+    /** The cassette is tall and sits closer to the clock. */
+    private fun spaceClock(isTight: Boolean) =
+        clock.setPadding(0, ui.dp(if (isTight) 18 else 28), 0, ui.dp(if (isTight) 4 else 20))
 
     private fun hasPlayer() = podHome != null || (ui.look.shades != null && prefs.showMusic)
 
@@ -392,7 +400,11 @@ class HomeActivity : BaseActivity() {
         }
     }
 
-    private fun largestClock() = minOf(resources.displayMetrics.widthPixels * 0.8f, ui.dp(400).toFloat())
+    private fun largestClock(): Float {
+        val width = resources.displayMetrics.widthPixels
+        // In Cassette and Radio the clock is as wide as the line above it.
+        return minOf(if (ui.look.shades != null) width - 2f * ui.dp(24) else width * 0.8f, ui.dp(400).toFloat())
+    }
 
     /** As wide as the screen allows. */
     private fun enlarge(clock: TextView) {

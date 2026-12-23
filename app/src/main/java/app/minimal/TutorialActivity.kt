@@ -34,13 +34,11 @@ class TutorialActivity : BaseActivity() {
     private fun build(): View {
         val tips = listOf(
             Tip(R.string.tutorial_swipe, R.string.tutorial_swipe_result),
+            Tip(R.string.tutorial_app, R.string.tutorial_app_result),
+            Tip(R.string.help_pause, R.string.help_pause_result),
             Tip(R.string.tutorial_hold, R.string.tutorial_hold_result),
         )
-        val podTips = listOf(
-            Tip(R.string.tutorial_wheel, R.string.tutorial_wheel_result),
-            Tip(R.string.tutorial_menu, R.string.tutorial_menu_result),
-        )
-        return tipPage(this, ui, R.string.tutorial_title, tips, podTips, buttons())
+        return tipPage(this, ui, R.string.tutorial_title, tips, buttons = buttons())
     }
 
     private fun buttons(): List<View> = if (isHomeApp()) {

@@ -34,6 +34,9 @@ class MusicAccess : NotificationListenerService() {
         fun isAllowed(context: Context): Boolean = isAvailable(context) &&
             context.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component(context))
 
+        /** True if the phone could show the song, but the user hasn't allowed it. */
+        fun isMissing(context: Context): Boolean = isAvailable(context) && !isAllowed(context)
+
         /** Opens the page for this app, or the list of all apps if the phone has no such page. */
         fun openPermission(context: Context): Boolean {
             val list = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)

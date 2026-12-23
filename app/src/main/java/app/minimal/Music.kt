@@ -1,9 +1,5 @@
 package app.minimal
 
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -57,58 +53,6 @@ data class Music(val track: Track? = null, val playback: Playback? = null) {
             val seconds = milliseconds / 1000
             val end = (seconds % 60).toString().padStart(2, '0')
             return if (seconds < 3600) "${seconds / 60}:$end" else "${seconds / 3600}:${(seconds / 60 % 60).toString().padStart(2, '0')}:$end"
-        }
-    }
-}
-
-/** The window of a cassette. The tape moves from the left reel to the right one while the song plays. */
-object Cassette {
-    const val WIDTH = 110
-    const val HEIGHT = 29
-    private const val HUB = 7.0
-    private const val FULL = 13.0
-    private const val EMPTY = 8.0
-    private const val SPEED = 22.0
-    private const val LEFT = 27
-    private const val RIGHT = 82
-
-    private fun tapes(progress: Float): Pair<Double, Double> {
-        val done = progress.coerceIn(0f, 1f)
-        return FULL - (FULL - EMPTY) * done to EMPTY + (FULL - EMPTY) * done
-    }
-
-    /** How far each reel turns in [seconds], in whole turns. As on a real tape, the reel with less tape turns faster. */
-    fun turns(progress: Float, seconds: Double): Pair<Double, Double> {
-        val (left, right) = tapes(progress)
-        return seconds * SPEED / (2 * PI * left) to seconds * SPEED / (2 * PI * right)
-    }
-
-    /** '#' is the line colour, 'o' the tape and '.' nothing. [left] and [right] say how far the reels have turned. */
-    fun draw(progress: Float, left: Double, right: Double): List<String> {
-        val done = progress.coerceIn(0f, 1f)
-        val (leftTape, rightTape) = tapes(progress)
-        val middle = HEIGHT / 2
-        fun reel(x: Int, y: Int, centre: Int, tape: Double, turned: Double): Char? {
-            val dx = (x - centre).toDouble()
-            val dy = (y - middle).toDouble()
-            val distance = hypot(dx, dy)
-            if (distance > maxOf(tape, HUB)) return null
-            if (distance > HUB) return 'o'
-            if (distance > HUB - 1.2) return '#'
-            // Three teeth, a third of a turn apart.
-            val turn = ((atan2(dy, dx) / (2 * PI) - turned) * 3).mod(1.0)
-            return if (distance > 2.2 && abs(turn - 0.5) < 0.15) '#' else '.'
-        }
-        return List(HEIGHT) { y ->
-            String(CharArray(WIDTH) { x ->
-                val edge = x == 0 || y == 0 || x == WIDTH - 1 || y == HEIGHT - 1
-                val label = x in 48..61 && y in 8..20
-                when {
-                    edge -> '#'
-                    label -> if (x == 48 || x == 61 || y == 8 || y == 20) '#' else if (x < 49 + (12 * done).roundToInt()) 'o' else '.'
-                    else -> reel(x, y, LEFT, leftTape, left) ?: reel(x, y, RIGHT, rightTape, right) ?: '.'
-                }
-            })
         }
     }
 }

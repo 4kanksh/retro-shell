@@ -136,15 +136,24 @@
     <string name="pod_strip_description">%1$s. Shows the music player.</string>
     <string name="pod_track">Track %1$d</string>
     <string name="pod_playing">Playing</string>
+    <string name="pod_tips_title">Your iPod</string>
+    <string name="pod_tips_menu_result">Switch between your favourite apps and the music player.</string>
+    <string name="pod_tips_access">To show the song and its cover, Android needs you to allow notification access. Retro Shell doesn\'t read your notifications.</string>
+    <string name="pod_setup_title">See what\'s playing</string>
+    <string name="pod_setup_body">The song and its cover can show here.</string>
+    <string name="pod_setup">Set up music player</string>
+    <string name="pod_setup_volume">%1$s %2$s</string>
     <string name="pod_volume">Volume</string>
 
     <string name="tutorial_finish">Done</string>
     <string name="tutorial_not_now">Not now</string>
     <string name="tutorial_title">Quick start</string>
     <string name="tutorial_swipe">Swipe up</string>
-    <string name="tutorial_swipe_result">See all your apps.</string>
+    <string name="tutorial_swipe_result">See all your apps. Then type a name to find one.</string>
+    <string name="tutorial_app">Long-press an app\'s name</string>
+    <string name="tutorial_app_result">Add it to the home screen, rename it, hide it or give it a pause.</string>
     <string name="tutorial_hold">Long-press an empty spot</string>
-    <string name="tutorial_hold_result">Open settings.</string>
+    <string name="tutorial_hold_result">Open settings, where you can change the theme, see your screen time and more.</string>
     <string name="tips_pod">In the iPod theme</string>
     <string name="how_to_use">How to use</string>
     <string name="help_find">Find an app</string>
@@ -160,7 +169,5 @@
     <string name="help_button_result">Open the highlighted app, or your music app.</string>
     <string name="help_menu_result">Switch between your apps and the music player.</string>
     <string name="tutorial_wheel">Turn the wheel</string>
-    <string name="tutorial_wheel_result">Change the volume in the music player.</string>
     <string name="tutorial_menu">Press MENU</string>
-    <string name="tutorial_menu_result">Switch between your favourite apps and the music player.</string>
 </resources>

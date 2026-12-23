@@ -72,16 +72,18 @@ class MusicReceiver(private val onChange: () -> Unit) : BroadcastReceiver() {
     }
 }
 
+fun BaseActivity.openMusicPermission(ui: Ui) {
+    if (!MusicAccess.openPermission(this)) ui.message(getString(R.string.cannot_open))
+}
+
 /** Explains the permission before the phone's settings open. Nothing is turned on without this. */
 fun BaseActivity.askForMusic(ui: Ui) = ui.menu(
     getString(R.string.music_access_title),
-    listOf(MenuItem(getString(R.string.control_agree)) {
-        if (!MusicAccess.openPermission(this)) ui.message(getString(R.string.cannot_open))
-    }),
+    listOf(MenuItem(getString(R.string.control_agree)) { openMusicPermission(ui) }),
     body = getString(R.string.music_access_body),
 )
 
-/** The music player on the home screen: a cassette or a radio, with three buttons below it. */
+/** The music player on the home screen: a cassette with its keys inside, or a radio with three buttons below it. */
 @SuppressLint("ViewConstructor")
 class MusicWidget(
     context: Context,
@@ -92,14 +94,15 @@ class MusicWidget(
 ) : LinearLayout(context) {
     private val shades = checkNotNull(ui.look.shades)
     private val quietColour = shades.middle
-    private val title = line(if (style == MusicStyle.RADIO) Ui.ROW else Ui.BODY)
+    private val title = line(Ui.ROW)
     private val artist = line(Ui.BODY).apply { setTextColor(quietColour) }
     private val time = line(Ui.BODY).apply { setTextColor(quietColour) }
     private val status = line(Ui.BODY).apply { setTextColor(quietColour) }
-    private val art = Art(context)
+    private val art = BarsView(context)
+    private val tape = if (style == MusicStyle.CASSETTE) TapeView(context, ui.look, shades) else null
     private val heading = LinearLayout(context)
     private val details = LinearLayout(context)
-    private val panel = ui.column()
+    private val panel: View = tape ?: ui.column()
     private val play = button(RockerKey.PLAY, RockerKey.PAUSE_SYMBOL, R.string.music_pause, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
     private val tick = Runnable { advance() }
     private var frame = 0
@@ -115,45 +118,35 @@ class MusicWidget(
             val extra = if (value) View.GONE else View.VISIBLE
             art.visibility = extra
             details.visibility = extra
-            if (style == MusicStyle.RADIO) heading.visibility = extra
+            heading.visibility = extra
+            tape?.isSlim = value
         }
 
     init {
         orientation = VERTICAL
-        panel.apply {
-            background = GradientDrawable().apply {
-                setColor(ui.look.background)
-                setStroke(ui.dp(2), ui.look.foreground)
-            }
-            setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10))
-            setOnClickListener { onOpen() }
-            setOnLongClickListener {
-                onOptions()
-                true
-            }
-        }
-        val stretch = { LayoutParams(0, WRAP_CONTENT, 1f) }
-        if (style == MusicStyle.RADIO) {
-            heading.addView(status, stretch())
-            heading.addView(time)
-            panel.addView(heading)
-            panel.addView(title, spaced(12))
-            details.addView(artist, stretch())
-            panel.addView(details, spaced(10))
-            panel.addView(art, spaced(14))
-        } else {
-            // The label of the tape is filled, like the date.
-            title.setTextColor(ui.look.background)
-            title.setBackgroundColor(shades.accent)
-            title.setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6))
-            heading.addView(title, stretch())
-            panel.addView(heading)
-            panel.addView(art, spaced(8))
-            details.addView(artist, stretch())
-            details.addView(time)
-            panel.addView(details, spaced(10))
+        panel.setOnClickListener { onOpen() }
+        panel.setOnLongClickListener {
+            onOptions()
+            true
         }
         addView(panel, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        if (panel is LinearLayout) buildRadio(panel)
+    }
+
+    private fun buildRadio(panel: LinearLayout) {
+        panel.background = GradientDrawable().apply {
+            setColor(ui.look.background)
+            setStroke(ui.dp(2), ui.look.foreground)
+        }
+        panel.setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10))
+        val stretch = { LayoutParams(0, WRAP_CONTENT, 1f) }
+        heading.addView(status, stretch())
+        heading.addView(time)
+        panel.addView(heading)
+        panel.addView(title, spaced(12))
+        details.addView(artist, stretch())
+        panel.addView(details, spaced(10))
+        panel.addView(art, spaced(14))
         addView(LinearLayout(context).apply {
             val previous = button(
                 RockerKey.PREVIOUS, RockerKey.PREVIOUS_SYMBOL, R.string.music_previous, KeyEvent.KEYCODE_MEDIA_PREVIOUS,
@@ -184,6 +177,9 @@ class MusicWidget(
         }
         play.symbol = if (music.isPlaying) RockerKey.PAUSE_SYMBOL else RockerKey.PLAY_SYMBOL
         play.contentDescription = context.getString(if (music.isPlaying) R.string.music_pause else R.string.music_play)
+        // On a cassette the artist comes first.
+        if (track == null) tape?.write(title.text.toString(), artist.text.toString(), music.isPlaying)
+        else tape?.write(track.artist.ifEmpty { track.title }, if (track.artist.isEmpty()) "" else track.title, music.isPlaying)
         advance()
     }
 
@@ -215,7 +211,14 @@ class MusicWidget(
             leftReel = (leftReel + left) % 1
             rightReel = (rightReel + right) % 1
         }
-        art.show(progress, music.isPlaying)
+        art.show(music.isPlaying)
+        val position = music.position(now)
+        tape?.show(
+            progress, leftReel, rightReel,
+            elapsed = if (music.track == null) "" else Music.time(position),
+            left = if (length > 0) "-" + Music.time(length - position) else "",
+            frame = frame,
+        )
         if (music.isPlaying) postDelayed(tick, if (moves) FRAME else 1000)
     }
 
@@ -288,34 +291,24 @@ class MusicWidget(
         }
     }
 
-    /** The turning reels or the jumping bars, made of square dots. */
-    private inner class Art(context: Context) : View(context) {
+    /** The jumping bars of the radio, made of square dots. */
+    private inner class BarsView(context: Context) : View(context) {
         private val line = Paint().apply { color = ui.look.foreground }
-        private val tape = Paint().apply { color = shades.middle }
-        private var progress = 0f
         private var playing = false
 
         init {
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
 
-        fun show(progress: Float, playing: Boolean) {
-            this.progress = progress
+        fun show(playing: Boolean) {
             this.playing = playing
             invalidate()
         }
 
-        override fun onMeasure(width: Int, height: Int) {
-            val wide = MeasureSpec.getSize(width)
-            val high = if (style == MusicStyle.RADIO) ui.dp(5) * Bars.HIGHEST else dot(wide) * Cassette.HEIGHT
-            setMeasuredDimension(wide, high)
-        }
+        override fun onMeasure(width: Int, height: Int) =
+            setMeasuredDimension(MeasureSpec.getSize(width), ui.dp(5) * Bars.HIGHEST)
 
-        private fun dot(wide: Int) = (wide / Cassette.WIDTH).coerceAtLeast(1)
-
-        override fun onDraw(canvas: Canvas) = if (style == MusicStyle.RADIO) drawBars(canvas) else drawCassette(canvas)
-
-        private fun drawBars(canvas: Canvas) {
+        override fun onDraw(canvas: Canvas) {
             val step = width / Bars.COUNT
             val gap = ui.dp(2)
             val high = ui.dp(5)
@@ -325,21 +318,6 @@ class MusicWidget(
                     val left = (bar * step).toFloat()
                     val bottom = (height - block * high).toFloat()
                     canvas.drawRect(left, bottom - high + gap, left + step - gap, bottom, line)
-                }
-            }
-        }
-
-        private fun drawCassette(canvas: Canvas) {
-            val dot = dot(width).toFloat()
-            val start = (width - dot * Cassette.WIDTH) / 2
-            Cassette.draw(progress, leftReel, rightReel).forEachIndexed { y, row ->
-                row.forEachIndexed { x, mark ->
-                    // Black and white show the tape as every other dot.
-                    val solid = mark == '#' || (mark == 'o' && (!shades.isTwoColour || (x + y) % 2 == 0))
-                    if (solid) {
-                        val left = start + x * dot
-                        canvas.drawRect(left, y * dot, left + dot, (y + 1) * dot, if (mark == '#') line else tape)
-                    }
                 }
             }
         }

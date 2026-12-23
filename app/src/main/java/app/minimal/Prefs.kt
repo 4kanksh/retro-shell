@@ -10,7 +10,7 @@ class Prefs(context: Context) {
         get() {
             val id = store.getString(LOOK, null)
             // E-ink was removed once Day looked the same.
-            return if (id == "e_ink") Look.LIGHT else Look.entries.find { it.id == id } ?: Look.POD_CHARCOAL
+            return if (id == "e_ink") Look.LIGHT else Look.entries.find { it.id == id } ?: Look.CRT
         }
         set(value) = store.edit().putString(LOOK, value.id).apply()
 
@@ -57,6 +57,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean(TUTORIAL, false)
         set(value) = store.edit().putBoolean(TUTORIAL, value).apply()
 
+    /** True once the page about the wheel has been shown. */
+    var knowsPod: Boolean
+        get() = store.getBoolean(KNOWS_POD, false)
+        set(value) = store.edit().putBoolean(KNOWS_POD, value).apply()
+
     /** Call before anything is saved. Someone who already used the app before the tutorial existed doesn't get it. */
     fun noticeFirstLaunch() {
         if (!store.contains(TUTORIAL)) needsTutorial = store.all.isEmpty()
@@ -79,6 +84,7 @@ class Prefs(context: Context) {
         const val CONTROLS = "controls"
         const val USAGE = "uses_screen_time"
         const val TUTORIAL = "needs_tutorial"
+        const val KNOWS_POD = "knows_pod"
         const val NAME = "name/"
     }
 }
