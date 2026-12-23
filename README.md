@@ -1,6 +1,9 @@
 # Retro Shell
 
-**Your phone should wait for you, not the other way round.**
+Retro Shell is an Android home screen that takes the pull out of your phone, and puts some fun back in. It looks like the gadgets
+you may have grown up with: a green monitor, a cassette player, a pocket radio, an iPod with a wheel that really turns.
+
+## Your phone should wait for you, not the other way round
 
 People around the world spend an average of
 [3 hours and 46 minutes a day](https://backlinko.com/smartphone-usage-statistics) online on their phones. In India, people spend about
@@ -20,9 +23,6 @@ effects were small to medium, and phone use crept back up once the three weeks w
 itself helps.
 
 ## Make every tap a choice
-
-Retro Shell is an Android home screen that takes the pull out of your phone, and puts some fun back in. It looks like the gadgets
-you may have grown up with: a green monitor, a cassette player, a pocket radio, an iPod with a wheel that really turns.
 
 ### Less to pull you in
 
