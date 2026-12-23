@@ -7,7 +7,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.media.AudioManager
 import android.text.TextUtils
 import android.util.TypedValue
@@ -50,6 +52,10 @@ class PodHome(
 ) : FrameLayout(context) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private var unit = 0f
+
+    /** The view that fills the whole phone screen. Its padding keeps this one clear of the camera and the bar at the bottom. */
+    var frame: View? = null
+    private var arranged: List<Int> = emptyList()
 
     /** Texts with their size, and views with what to do once the unit is known. */
     private val texts = mutableListOf<Pair<TextView, Int>>()
@@ -259,33 +265,54 @@ class PodHome(
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val width = MeasureSpec.getSize(widthSpec)
         val height = MeasureSpec.getSize(heightSpec)
-        val wanted = minOf(width / WIDTH, height / HEIGHT)
-        if (wanted != unit && wanted > 0) {
+        // The circuit board fills the whole phone screen, so what lies on top of it is measured there too.
+        val above = if (pod.isClear) frame?.paddingTop ?: 0 else 0
+        val below = if (pod.isClear) frame?.paddingBottom ?: 0 else 0
+        val room = listOf(width, height, above, below)
+        val wanted = minOf(width / WIDTH, (height + above + below) / HEIGHT)
+        // The padding comes after the first measuring, so this can happen twice.
+        if (room != arranged && wanted > 0) {
+            arranged = room
             unit = wanted
-            arrange(width, height)
+            arrange(height, above, below)
         }
         super.onMeasure(widthSpec, heightSpec)
     }
 
-    private fun arrange(width: Int, height: Int) {
+    private fun arrange(height: Int, above: Int, below: Int) {
         texts.forEach { (view, size) -> resize(view, size) }
         sizes.forEach { it() }
         sizeRows()
         val bezel = px(9)
-        screen.background = GradientDrawable().apply {
-            setColor(ui.look.background)
-            setStroke(bezel, 0xFF050506.toInt())
+        val edge = 0xFF050506.toInt()
+        val rounded = GradientDrawable().apply {
+            setColor(if (pod.isClear) edge else ui.look.background)
+            setStroke(bezel, edge)
             cornerRadius = px(10).toFloat()
+        }
+        // The blue screen has square corners inside its round frame.
+        screen.background = if (pod.isClear) {
+            LayerDrawable(arrayOf(rounded, ColorDrawable(ui.look.background))).apply { setLayerInset(1, bezel, bezel, bezel, bezel) }
+        } else {
+            rounded
         }
         screen.setPadding(bezel, bezel, bezel, bezel)
         val wheelSize = px(if (pod.isClear) CircuitBoard.WHEEL else 340)
-        // What is left over goes above, between and below, so that a longer phone doesn't leave one large gap.
-        val free = height - px(SCREEN) - wheelSize
-        val top = free * 14 / 100
+        val full = height + above + below
+        // In the middle of the black glass, or else what is left over goes above, between and below, so that a longer phone
+        // doesn't leave one large gap.
+        val free = full - px(SCREEN) - wheelSize
+        val wanted = if (pod.isClear) {
+            (px(CircuitBoard.GLASS_TOP) + full - px(CircuitBoard.GLASS_ABOVE_BOTTOM) - px(SCREEN)) / 2
+        } else {
+            free * 14 / 100
+        }
+        // Only its black frame may be next to the camera.
+        val top = maxOf(if (above > 0) -bezel else 0, wanted - above)
         screen.layoutParams = LayoutParams(px(384), px(SCREEN), Gravity.CENTER_HORIZONTAL).apply { topMargin = top }
         wheel.layoutParams = LayoutParams(wheelSize, wheelSize, Gravity.CENTER_HORIZONTAL).apply {
             topMargin = if (pod.isClear) {
-                height - px(CircuitBoard.WHEEL_ABOVE_BOTTOM) - wheelSize / 2
+                height + below - px(CircuitBoard.WHEEL_ABOVE_BOTTOM) - wheelSize / 2
             } else {
                 top + px(SCREEN) + (free - top) * 55 / 100
             }

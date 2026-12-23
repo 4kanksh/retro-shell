@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.content.pm.LauncherApps
 import android.graphics.Rect
 import android.os.BatteryManager
+import android.os.Build
 import android.os.Bundle
 import android.os.UserHandle
 import android.provider.AlarmClock
@@ -101,7 +102,16 @@ class HomeActivity : BaseActivity() {
         if (ui.isCurved) curve(screen)
         ui.look.shades?.let { showLandscape(screen, it) }
         if (ui.look.pod?.isClear != true) CircuitBoard.forget()
-        ui.look.pod?.let { pod -> podCase = PodCase(pod, ui.look.background, resources.displayMetrics.density).also { screen.background = it } }
+        ui.look.pod?.let { pod ->
+            podHome?.frame = screen
+            // The frame of the iPod's screen may reach up beside the camera.
+            if (pod.isClear) listOf(home as ViewGroup, screen).forEach {
+                it.clipChildren = false
+                it.clipToPadding = false
+            }
+            val dp = resources.displayMetrics.density
+            podCase = PodCase(pod, ui.look.background, dp, Corners.of(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) display else null, dp)).also { screen.background = it }
+        }
         closeDrawer()
         prefs.noticeFirstLaunch()
         // Keeps the home screen from flashing up before the tutorial. It comes back as soon as the tutorial covers it.

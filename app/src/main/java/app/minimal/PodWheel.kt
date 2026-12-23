@@ -27,9 +27,9 @@ class PodWheel(
     private val specks = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = grain(50) }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val word = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = if (pod.isClear) systemFont("Roboto-Regular.ttf", 700) else Typeface.create("sans-serif-medium", Typeface.NORMAL)
         textAlign = Paint.Align.CENTER
-        letterSpacing = 0.05f
+        letterSpacing = if (pod.isClear) 0f else 0.05f
         color = pod.symbol
     }
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -155,9 +155,9 @@ class PodWheel(
             }
         }
         canvas.restore()
-        val radius = middle * Wheel.BUTTON
+        val radius = middle * if (pod.isClear) 0.34f else Wheel.BUTTON
         disc(canvas, middle, radius, unit, pod.buttonTop, pod.buttonBottom, bright = 0x26)
-        canvas.drawCircle(middle, middle, radius, specks)
+        if (!pod.isClear) canvas.drawCircle(middle, middle, radius, specks)
         if (pressed == Wheel.Part.BUTTON) {
             paint.shader = null
             paint.color = 0x40000000

@@ -11,9 +11,14 @@ import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.Display
+import android.view.RoundedCorner
+import java.io.File
 import kotlin.concurrent.thread
+import kotlin.math.max
 
 /** Random numbers that are the same every time, so that the case never changes. */
 private class Dice(private var seed: Long) {
@@ -41,8 +46,50 @@ fun grain(strength: Int): BitmapShader {
     return BitmapShader(Bitmap.createBitmap(dots, 128, 128, Bitmap.Config.ARGB_8888), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
 }
 
+/** How round the corners of the phone's screen are, in pixels, so that the case can have the same shape. */
+class Corners(private val top: Float, private val bottom: Float) {
+    /**
+     * The outline of a screen of this size, moved inwards by [inset]. The corners stay parallel to those of the screen.
+     * The scales are for a canvas that isn't in pixels; the other sizes are in units of that canvas.
+     */
+    fun outline(width: Float, height: Float, inset: Float, scaleX: Float = 1f, scaleY: Float = 1f): Path {
+        fun across(radius: Float) = max(0f, radius / scaleX - inset)
+        fun down(radius: Float) = max(0f, radius / scaleY - inset)
+        val radii = floatArrayOf(
+            across(top), down(top), across(top), down(top), across(bottom), down(bottom), across(bottom), down(bottom),
+        )
+        return Path().apply { addRoundRect(inset, inset, width - inset, height - inset, radii, Path.Direction.CW) }
+    }
+
+    companion object {
+        /** Older phones don't tell, and some have square corners. Then the case is as round as an iPod. */
+        fun of(display: Display?, dp: Float): Corners {
+            fun radius(vararg positions: Int): Float {
+                if (display == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 28 * dp
+                val widest = positions.maxOf { display.getRoundedCorner(it)?.radius ?: 0 }
+                return if (widest > 0) widest.toFloat() else 28 * dp
+            }
+            return Corners(
+                top = radius(RoundedCorner.POSITION_TOP_LEFT, RoundedCorner.POSITION_TOP_RIGHT),
+                bottom = radius(RoundedCorner.POSITION_BOTTOM_LEFT, RoundedCorner.POSITION_BOTTOM_RIGHT),
+            )
+        }
+    }
+}
+
+/** One of Android's own fonts, also on phones where the user has chosen another font for everything. */
+fun systemFont(file: String, weight: Int): Typeface {
+    val font = File("/system/fonts", file)
+    val found = if (font.canRead()) {
+        runCatching { Typeface.Builder(font).setFontVariationSettings("'wght' $weight").build() }.getOrNull()
+    } else {
+        null
+    }
+    return found ?: Typeface.create(if ("Mono" in file) "monospace" else "sans-serif", if (weight > 500) Typeface.BOLD else Typeface.NORMAL)
+}
+
 /** The case of the iPod, which fills the whole screen behind everything else. */
-class PodCase(private val pod: Pod, private val screen: Int, private val dp: Float) : SimpleDrawable() {
+class PodCase(private val pod: Pod, private val screen: Int, private val dp: Float, private val corners: Corners) : SimpleDrawable() {
     private val paint = Paint()
     private val specks = Paint().apply { shader = grain(22) }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -50,6 +97,7 @@ class PodCase(private val pod: Pod, private val screen: Int, private val dp: Flo
         strokeWidth = 2 * dp
         color = 0x1FFFFFFF
     }
+    private var outline = Path()
 
     /** The app list is open. It has the colour of the screen. */
     var isCovered = false
@@ -63,7 +111,8 @@ class PodCase(private val pod: Pod, private val screen: Int, private val dp: Flo
         paint.shader = LinearGradient(
             bounds.width() * 0.14f, 0f, bounds.width() * 0.88f, bounds.height().toFloat(), pod.top, pod.bottom, Shader.TileMode.CLAMP,
         )
-        if (pod.isClear && !bounds.isEmpty) CircuitBoard.prepare(bounds.width(), bounds.height()) { invalidateSelf() }
+        outline = corners.outline(bounds.width().toFloat(), bounds.height().toFloat(), 2 * dp)
+        if (pod.isClear && !bounds.isEmpty) CircuitBoard.prepare(bounds.width(), bounds.height(), corners) { invalidateSelf() }
     }
 
     override fun draw(canvas: Canvas) {
@@ -73,7 +122,7 @@ class PodCase(private val pod: Pod, private val screen: Int, private val dp: Flo
         canvas.drawRect(bounds, paint)
         if (pod.isClear) return
         canvas.drawRect(bounds, specks)
-        canvas.drawRoundRect(dp, dp, bounds.width() - dp, bounds.height() - dp, 28 * dp, 28 * dp, edge)
+        canvas.drawPath(outline, edge)
     }
 }
 
@@ -87,6 +136,10 @@ object CircuitBoard {
 
     /** From the middle of the wheel to the bottom of the screen. */
     const val WHEEL_ABOVE_BOTTOM = 241
+
+    /** The black glass around the screen, from the top and from the bottom of the phone. */
+    const val GLASS_TOP = 14
+    const val GLASS_ABOVE_BOTTOM = 401
     private val main = Handler(Looper.getMainLooper())
     private var ready: Bitmap? = null
     private var isDrawing = false
@@ -98,11 +151,11 @@ object CircuitBoard {
         ready = null
     }
 
-    fun prepare(width: Int, height: Int, onReady: () -> Unit) {
+    fun prepare(width: Int, height: Int, corners: Corners, onReady: () -> Unit) {
         if (picture(width, height) != null) return
         if (isDrawing) {
             // Someone else is waiting for it already, perhaps for another size.
-            main.postDelayed({ if (picture(width, height) != null) onReady() else prepare(width, height, onReady) }, 100)
+            main.postDelayed({ if (picture(width, height) != null) onReady() else prepare(width, height, corners, onReady) }, 100)
             return
         }
         isDrawing = true
@@ -112,8 +165,9 @@ object CircuitBoard {
                     val canvas = Canvas(bitmap)
                     // The same unit as the screen and the wheel, which lie on top. A wide phone gets a wider board.
                     val unit = minOf(width / PodHome.WIDTH, height / PodHome.HEIGHT)
-                    canvas.scale(width / PodHome.WIDTH, unit)
-                    Artist(canvas, height / unit).draw()
+                    val wide = width / PodHome.WIDTH
+                    canvas.scale(wide, unit)
+                    Artist(canvas, height / unit) { corners.outline(PodHome.WIDTH, height / unit, it, wide, unit) }.draw()
                 }
             }.getOrNull()
             main.post {
@@ -126,11 +180,16 @@ object CircuitBoard {
     }
 
     /** Draws for a phone that is [LONG] long. On others only the black glass around the screen is longer or shorter. */
-    private class Artist(private val canvas: Canvas, private val height: Float) {
+    private class Artist(
+        private val canvas: Canvas,
+        private val height: Float,
+        /** The shape of the screen, moved inwards. */
+        private val outline: (inset: Float) -> Path,
+    ) {
         private var dice = Dice(1263960926)
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        private val print = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE }
+        private val print = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = systemFont("DroidSansMono.ttf", 400) }
 
         private fun number(from: Int, until: Int) = from + dice.next().toFloat() * (until - from)
 
@@ -448,10 +507,15 @@ object CircuitBoard {
             box(1085f, 228f, 60f, 9f, "cfc9f0")
         }
 
-        /** The case around the board, and the black glass around the screen. */
+        /** The case around the board, and the black glass around the screen. Its edges follow the shape of the phone's screen. */
         private fun plastic() {
             side(0f, isRight = false)
             side(419f, isRight = true)
+            // The bright edges of the plastic, up one side, along the top and down the other. The bottom is covered later.
+            pen("ffffff55", 0.8f)
+            canvas.drawPath(outline(5.5f), line)
+            pen("d8d6c6aa", 1f)
+            canvas.drawPath(outline(11.5f), line)
             canvas.save()
             canvas.translate(0f, height - LONG)
             plate(3f, 712f, 11f, 85f, 2f, fade(3f, 0f, 14f, 0f, "e07f1a", "a9530d"))
@@ -463,8 +527,7 @@ object CircuitBoard {
             plate(70f, 937f, 42f, 9f, 3f, plain("23241f"), "b5b3a0", 0.8f)
             plate(318f, 937f, 56f, 9f, 3f, plain("23241f"), "b5b3a0", 0.8f)
             canvas.restore()
-            val glass = height - LONG + 545
-            plate(12f, 14f, 408f, glass, 12f, fade(0f, 14f, 0f, 14 + glass, "0b0c0e", "060708"), "55564d", 1.2f)
+            glass()
             canvas.translate(0f, height - LONG)
             box(14f, 556f, 404f, 2f, "c9c8b8")
             box(0f, 559f, 432f, 401f, fade(0f, 559f, 432f, 960f, "0408084d", "06090905"))
@@ -473,13 +536,23 @@ object CircuitBoard {
             val round = floatArrayOf(0f, 0f, 0f, 0f, 18f, 18f, 18f, 18f)
             canvas.drawPath(Path().apply { addRoundRect(13f, 600f, 419f, 927f, round, Path.Direction.CW) }, line)
             canvas.translate(0f, LONG - height)
-            outline(1f, 1f, 430f, height - 2, 30f, "ebe9d78c", 1.6f)
+            pen("ebe9d78c", 1.6f)
+            canvas.drawPath(outline(2f), line)
+        }
+
+        /** Round like the screen at the top, and nearly square where it meets the metal strip. */
+        private fun glass() {
+            val bottom = height - GLASS_ABOVE_BOTTOM
+            val shape = Path().apply { addRoundRect(12f, GLASS_TOP.toFloat(), 420f, bottom, 12f, 12f, Path.Direction.CW) }
+            shape.op(outline(13f), Path.Op.INTERSECT)
+            colour(fade(0f, 14f, 0f, bottom, "0b0c0e", "060708"))
+            canvas.drawPath(shape, fill)
+            pen("55564d", 1.2f)
+            canvas.drawPath(shape, line)
         }
 
         private fun side(x: Float, isRight: Boolean) {
             box(x, 0f, 13f, height, if (isRight) fade(x, 0f, x + 13, 0f, "8d8b7c", "4a4a42") else fade(x, 0f, x + 13, 0f, "2a2b27", "77776a"))
-            box(x + if (isRight) 1 else 11, 0f, 1f, height, "d8d6c6aa")
-            box(x + if (isRight) 9 else 4, 0f, 0.8f, height, "ffffff55")
             var y = 40f
             while (y < height - 30) {
                 box(x + 3, y, 7f, number(12, 40), dice.pick(listOf("1a1b18aa", "b5b3a066", "5d5c5088")))
