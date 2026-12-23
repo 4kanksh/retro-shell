@@ -10,7 +10,7 @@ class Prefs(context: Context) {
         get() {
             val id = store.getString(LOOK, null)
             // E-ink was removed once Day looked the same.
-            return if (id == "e_ink") Look.LIGHT else Look.entries.find { it.id == id } ?: Look.DARK
+            return if (id == "e_ink") Look.LIGHT else Look.entries.find { it.id == id } ?: Look.POD_CHARCOAL
         }
         set(value) = store.edit().putString(LOOK, value.id).apply()
 

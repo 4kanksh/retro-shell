@@ -33,6 +33,14 @@ android {
             versionNameSuffix = "-plus"
             buildConfigField("boolean", "HAS_CONTROLS", "true")
         }
+        // For sending to other people as a file. Play Protect blocks files that declare an accessibility service, so this
+        // build has none: no blocking, double-tap lock or session lengths. src/share/AndroidManifest.xml removes it.
+        create("share") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            versionNameSuffix = "-share"
+            buildConfigField("boolean", "HAS_CONTROLS", "false")
+        }
     }
 
     compileOptions {

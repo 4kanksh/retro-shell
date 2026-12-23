@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <service
+            android:name=".ControlService"
+            tools:node="remove" />
+
+        <!-- Play Protect also blocks this one. The music player then listens to Spotify's own signal. -->
+        <service
+            android:name=".MusicAccess"
+            tools:node="remove" />
+    </application>
+</manifest>

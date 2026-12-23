@@ -31,6 +31,12 @@ class PixelArtTest {
     }
 
     @Test
+    fun `music apps are recognised`() {
+        listOf("YouTube Music", "Apple Music", "Amazon Music", "JioSaavn", "Gaana", "Wynk", "SoundCloud", "Deezer", "TIDAL")
+            .forEach { assertEquals(it, PixelIcon.MUSIC, icon(it)) }
+    }
+
+    @Test
     fun `payment apps are not taken for a phone or a shop`() {
         listOf("Google Pay", "GPay", "PhonePe", "Paytm", "BHIM", "Amazon Pay", "super.money", "Super Money", "supermoney").forEach { assertEquals(it, PixelIcon.WALLET, icon(it)) }
         assertEquals(PixelIcon.SHOP, icon("Google Play Store"))

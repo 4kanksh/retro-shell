@@ -362,7 +362,9 @@ class HomeActivity : BaseActivity() {
     private fun hasPlayer() = podHome != null || (ui.look.shades != null && prefs.showMusic)
 
     private fun openMusic() {
-        apps.find { it.packageName == NowPlaying.packageName }?.let(::open) ?: cannotOpen()
+        // Spotify is only a guess while nothing has played yet, so another music app does as well.
+        val app = apps.find { it.packageName == NowPlaying.packageName } ?: apps.find { PixelIcon.of(it) == PixelIcon.MUSIC }
+        if (app != null) open(app) else ui.message(getString(R.string.no_music_app))
     }
 
     /**

@@ -77,7 +77,7 @@
     <string name="go_back">Go back</string>
 
     <string name="screen_time">Screen time</string>
-    <string name="show_screen_time">Show time on home</string>
+    <string name="show_screen_time">Show screen time on home</string>
     <string name="switch_row">%1$s: %2$s</string>
     <string name="on">On</string>
     <string name="off">Off</string>
@@ -116,6 +116,7 @@
     <string name="music_paused">Paused</string>
     <string name="music_nothing">Nothing playing</string>
     <string name="music_open">Tap to open</string>
+    <string name="no_music_app">No music app found. Start a song in yours, and it will show up here.</string>
     <string name="music_nothing_description">Nothing playing. Opens the music app.</string>
     <string name="music_description">Now playing: %1$s, %2$s. Opens the music app.</string>
     <string name="music_play">Play</string>
@@ -137,26 +138,29 @@
     <string name="pod_playing">Playing</string>
     <string name="pod_volume">Volume</string>
 
-    <string name="tutorial_page">%1$d of %2$d</string>
-    <string name="tutorial_start">Start</string>
-    <string name="tutorial_next">Next</string>
-    <string name="tutorial_skip">Skip tutorial</string>
     <string name="tutorial_finish">Done</string>
     <string name="tutorial_not_now">Not now</string>
-    <string name="tutorial_done">That\'s it!</string>
-    <string name="tutorial_welcome">Welcome</string>
-    <string name="tutorial_welcome_body">Retro Shell makes your phone less distracting. Your apps are just names: no icons, no colours.\n\nA few gestures do everything. You can try them here.</string>
-    <string name="tutorial_apps">All your apps</string>
-    <string name="tutorial_apps_body">Swipe up on the home screen to see all your apps. Then type a name to find one.</string>
-    <string name="tutorial_apps_try">Try it: swipe up from the middle of the screen.</string>
-    <string name="tutorial_hold">App options</string>
-    <string name="tutorial_hold_body">Hold an app\'s name to put it on the home screen, rename it, hide it or give it a pause.</string>
-    <string name="tutorial_hold_try">Try it: hold this name.</string>
-    <string name="tutorial_example">Example app</string>
-    <string name="tutorial_pause">Pause</string>
-    <string name="tutorial_pause_body">Give a distracting app a pause. Before it opens, you wait a few seconds and say why you want it. The wait grows each time you open it that day.\n\nThis only works when you open the app from here, not from a notification or your recent apps.</string>
-    <string name="tutorial_settings_body">Hold an empty spot on the home screen to open settings. There you can change the theme, see your screen time and more.</string>
-    <string name="tutorial_settings_try">Try it: hold an empty spot.</string>
-    <string name="tutorial_home">Your home screen</string>
-    <string name="tutorial_home_body">Make Retro Shell your home app, so that going home always brings you here.\n\nYou can change this at any time in settings.</string>
+    <string name="tutorial_title">Quick start</string>
+    <string name="tutorial_swipe">Swipe up</string>
+    <string name="tutorial_swipe_result">See all your apps.</string>
+    <string name="tutorial_hold">Long-press an empty spot</string>
+    <string name="tutorial_hold_result">Open settings.</string>
+    <string name="tips_pod">In the iPod theme</string>
+    <string name="how_to_use">How to use</string>
+    <string name="help_find">Find an app</string>
+    <string name="help_find_result">Swipe up, then type its name.</string>
+    <string name="help_change">Change an app</string>
+    <string name="help_change_result">Long-press its name to add it to the home screen, rename it, hide it or give it a pause.</string>
+    <string name="help_pause">Pause</string>
+    <string name="help_pause_result">You wait a few seconds before the app opens. The wait grows each time you open it that day.</string>
+    <string name="help_music">Music player</string>
+    <string name="help_music_result">Turn it on in settings. It works with Spotify and other music apps, in Cassette, Radio and iPod.</string>
+    <string name="help_wheel_result">Move through your apps, or change the volume in the music player.</string>
+    <string name="help_button">Press the middle button</string>
+    <string name="help_button_result">Open the highlighted app, or your music app.</string>
+    <string name="help_menu_result">Switch between your apps and the music player.</string>
+    <string name="tutorial_wheel">Turn the wheel</string>
+    <string name="tutorial_wheel_result">Change the volume in the music player.</string>
+    <string name="tutorial_menu">Press MENU</string>
+    <string name="tutorial_menu_result">Switch between your favourite apps and the music player.</string>
 </resources>

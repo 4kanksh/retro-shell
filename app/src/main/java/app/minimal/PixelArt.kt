@@ -85,7 +85,7 @@ enum class PixelIcon(picture: String, private vararg val words: String) {
         .####..####
         .####..####
         ..##....##.
-        """, "music", "podcast", "radio", "soundcloud"),
+        """, "music", "podcast", "radio", "soundcloud", "saavn", "gaana", "wynk", "deezer", "tidal"),
     SHOP(
         """
         ...#####...

@@ -25,10 +25,10 @@ A short pause works: in a [six-week study](https://pmc.ncbi.nlm.nih.gov/articles
 ## How to use it
 
 1. Download the app from the [releases page](https://github.com/4kanksh/retro-shell/releases) and install it.
-2. Open it, follow the short tutorial, and make it your home app.
+2. Open it, read the one-page Quick start, and make it your home app.
 3. **Swipe up** to see and search all your apps.
 4. **Hold an app's name** to add it to your home screen, give it a pause, rename it or hide it.
-5. **Hold an empty spot** on the home screen to open settings, where you can change the theme.
+5. **Hold an empty spot** on the home screen to open settings, where you can change the theme. **How to use** in settings explains the rest.
 
 ## Themes
 
