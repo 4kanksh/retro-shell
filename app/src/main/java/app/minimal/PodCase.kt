@@ -14,7 +14,6 @@ import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import kotlin.concurrent.thread
-import kotlin.math.max
 
 /** Random numbers that are the same every time, so that the case never changes. */
 private class Dice(private var seed: Long) {
@@ -23,11 +22,10 @@ private class Dice(private var seed: Long) {
         return seed / 2147483647.0
     }
 
-    fun between(from: Int, until: Int): Int = from + Math.floor(next() * (until - from)).toInt()
-    fun <T> pick(list: List<T>): T = list[between(0, list.size)]
+    fun <T> pick(list: List<T>): T = list[(next() * list.size).toInt()]
 }
 
-/** Such as "9a5a22", or "c9cfc899" with how solid it is at the end. */
+/** Such as "9a5a22", or "d8d6c6aa" with how solid it is at the end. */
 private fun hex(value: String): Int {
     val number = value.toLong(16)
     return (if (value.length == 6) number or 0xFF000000 else (number shr 8) or (number and 0xFF shl 24)).toInt()
@@ -44,7 +42,7 @@ fun grain(strength: Int): BitmapShader {
 }
 
 /** The case of the iPod, which fills the whole screen behind everything else. */
-class PodCase(private val pod: Pod, private val dp: Float) : SimpleDrawable() {
+class PodCase(private val pod: Pod, private val screen: Int, private val dp: Float) : SimpleDrawable() {
     private val paint = Paint()
     private val specks = Paint().apply { shader = grain(22) }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -53,7 +51,7 @@ class PodCase(private val pod: Pod, private val dp: Float) : SimpleDrawable() {
         color = 0x1FFFFFFF
     }
 
-    /** The app list is open. It has a plain background. */
+    /** The app list is open. It has the colour of the screen. */
     var isCovered = false
         set(value) {
             if (field == value) return
@@ -69,7 +67,7 @@ class PodCase(private val pod: Pod, private val dp: Float) : SimpleDrawable() {
     }
 
     override fun draw(canvas: Canvas) {
-        if (isCovered) return canvas.drawColor(Color.BLACK)
+        if (isCovered) return canvas.drawColor(screen)
         val board = if (pod.isClear) CircuitBoard.picture(bounds.width(), bounds.height()) else null
         if (board != null) return canvas.drawBitmap(board, 0f, 0f, null)
         canvas.drawRect(bounds, paint)
@@ -80,13 +78,15 @@ class PodCase(private val pod: Pod, private val dp: Float) : SimpleDrawable() {
 }
 
 /**
- * A made-up circuit board behind smoked plastic. It has thousands of parts, so it is drawn once, in the background, and kept.
- * All sizes are those of a screen that is [WIDTH] wide.
+ * A drawn circuit board behind clear plastic. It has thousands of parts, so it is drawn once, in the background, and kept.
+ * All sizes are those of a screen that is [PodHome.WIDTH] wide, like in [PodHome].
  */
 object CircuitBoard {
-    private const val WIDTH = 432f
-    private const val HEIGHT = 960f
-    private const val SMOKE = 0.42f
+    /** The wheel lies over the middle of the board. */
+    const val WHEEL = 288
+
+    /** From the middle of the wheel to the bottom of the screen. */
+    const val WHEEL_ABOVE_BOTTOM = 241
     private val main = Handler(Looper.getMainLooper())
     private var ready: Bitmap? = null
     private var isDrawing = false
@@ -110,9 +110,10 @@ object CircuitBoard {
             val drawn = runCatching {
                 Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
                     val canvas = Canvas(bitmap)
-                    val scale = max(width / WIDTH, height / HEIGHT)
-                    canvas.scale(scale, scale)
-                    Artist(canvas, width / scale, height / scale).draw()
+                    // The same unit as the screen and the wheel, which lie on top. A wide phone gets a wider board.
+                    val unit = minOf(width / PodHome.WIDTH, height / PodHome.HEIGHT)
+                    canvas.scale(width / PodHome.WIDTH, unit)
+                    Artist(canvas, height / unit).draw()
                 }
             }.getOrNull()
             main.post {
@@ -124,364 +125,368 @@ object CircuitBoard {
         }
     }
 
-    private class Artist(private val canvas: Canvas, private val seenWidth: Float, private val seenHeight: Float) {
-        private val dice = Dice(91)
-        private val used = mutableListOf<FloatArray>()
+    /** Draws for a phone that is [LONG] long. On others only the black glass around the screen is longer or shorter. */
+    private class Artist(private val canvas: Canvas, private val height: Float) {
+        private var dice = Dice(1263960926)
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         private val print = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE }
 
-        private fun box(x: Float, y: Float, w: Float, h: Float, colour: String) {
+        private fun number(from: Int, until: Int) = from + dice.next().toFloat() * (until - from)
+
+        private fun fade(x: Float, y: Float, toX: Float, toY: Float, from: String, to: String) =
+            LinearGradient(x, y, toX, toY, hex(from), hex(to), Shader.TileMode.CLAMP)
+
+        private fun colour(value: String) {
             fill.shader = null
-            fill.color = hex(colour)
-            canvas.drawRect(x, y, x + w, y + h, fill)
+            fill.color = hex(value)
         }
 
-        private fun shine(x: Float, y: Float, w: Float, h: Float, from: String, to: String, sideways: Boolean = false) {
+        private fun colour(value: Shader) {
             fill.color = Color.BLACK
-            fill.shader = LinearGradient(
-                x, y, if (sideways) x + w else x + w * 0.4f, if (sideways) y else y + h, hex(from), hex(to), Shader.TileMode.CLAMP,
-            )
-            canvas.drawRect(x, y, x + w, y + h, fill)
-            fill.shader = null
+            fill.shader = value
         }
 
-        private fun dot(x: Float, y: Float, radius: Float, colour: String) {
-            fill.shader = null
-            fill.color = hex(colour)
+        private fun pen(value: String, thick: Float) {
+            line.color = hex(value)
+            line.strokeWidth = thick
+        }
+
+        private fun box(x: Float, y: Float, w: Float, h: Float, value: String) {
+            colour(value)
+            canvas.drawRect(x, y, x + w, y + h, fill)
+        }
+
+        private fun box(x: Float, y: Float, w: Float, h: Float, value: Shader) {
+            colour(value)
+            canvas.drawRect(x, y, x + w, y + h, fill)
+        }
+
+        /** Several boxes of one colour, each with four numbers. */
+        private fun boxes(value: String, vararg all: Float) {
+            for (i in all.indices step 4) box(all[i], all[i + 1], all[i + 2], all[i + 3], value)
+        }
+
+        private fun path(points: FloatArray, isClosed: Boolean) = Path().apply {
+            moveTo(points[0], points[1])
+            for (i in 2 until points.size step 2) lineTo(points[i], points[i + 1])
+            if (isClosed) close()
+        }
+
+        private fun shape(value: String, vararg points: Float) {
+            colour(value)
+            canvas.drawPath(path(points, isClosed = true), fill)
+        }
+
+        private fun shape(value: Shader, vararg points: Float) {
+            colour(value)
+            canvas.drawPath(path(points, isClosed = true), fill)
+        }
+
+        private fun wire(value: String, thick: Float, vararg points: Float) {
+            pen(value, thick)
+            canvas.drawPath(path(points, isClosed = false), line)
+        }
+
+        private fun dot(x: Float, y: Float, radius: Float, value: String, rim: String? = null, thick: Float = 3f) {
+            colour(value)
             canvas.drawCircle(x, y, radius, fill)
+            if (rim == null) return
+            pen(rim, thick)
+            canvas.drawCircle(x, y, radius, line)
         }
 
-        private fun shadow(x: Float, y: Float, w: Float, h: Float, depth: Float) {
-            fill.shader = null
-            fill.color = Color.BLACK
-            fill.setShadowLayer(depth * 1.6f, depth, depth * 1.6f, 0xCC000000.toInt())
-            canvas.drawRect(x, y, x + w, y + h, fill)
-            fill.clearShadowLayer()
+        private fun plate(x: Float, y: Float, w: Float, h: Float, corner: Float, value: Shader, rim: String? = null, thick: Float = 3f) {
+            colour(value)
+            canvas.drawRoundRect(x, y, x + w, y + h, corner, corner, fill)
+            if (rim != null) outline(x, y, w, h, corner, rim, thick)
         }
 
-        private fun write(text: String, x: Float, y: Float, size: Float, colour: String) {
+        private fun outline(x: Float, y: Float, w: Float, h: Float, corner: Float, rim: String, thick: Float) {
+            pen(rim, thick)
+            canvas.drawRoundRect(x, y, x + w, y + h, corner, corner, line)
+        }
+
+        /** One colour, as a shader. */
+        private fun plain(value: String) = fade(0f, 0f, 1f, 0f, value, value)
+
+        private fun write(text: String, x: Float, y: Float, size: Float, value: String) {
             print.textSize = size
-            print.color = hex(colour)
+            print.color = hex(value)
             canvas.drawText(text, x, y, print)
         }
 
-        private fun isFree(x: Float, y: Float, w: Float, h: Float, gap: Float) =
-            used.none { x < it[0] + it[2] + gap && x + w + gap > it[0] && y < it[1] + it[3] + gap && y + h + gap > it[1] }
-
-        private fun take(x: Float, y: Float, w: Float, h: Float) = used.add(floatArrayOf(x, y, w, h))
-
-        private fun number(from: Int, until: Int) = dice.between(from, until).toFloat()
-
         fun draw() {
-            shine(0f, 0f, WIDTH, HEIGHT, "2f3f37", "1f2b26")
-            repeat(34) { copperArea() }
-            repeat(135) { tracks() }
-            repeat(30) { solderPoints() }
-            chip(20f, 510f, 34f, 28f)
-            chip(366f, 880f, 38f, 34f)
-            chip(196f, 14f, 40f, 22f)
-            ribbon()
-            connector(150f, 512f, 24)
-            connector(60f, 20f, 16)
-            connector(150f, 930f, 20)
-            listOf(24 to 566, 384 to 574, 62 to 840, 300 to 900, 330 to 20, 380 to 520).zip(listOf(26, 28, 28, 30, 28, 26)).forEach { (at, width) ->
-                can(at.first.toFloat(), at.second.toFloat(), width.toFloat(), 12f)
-            }
-            coil(344f, 552f, 20f)
-            coil(34f, 884f, 22f)
-            coil(392f, 702f, 20f)
-            repeat(44) {
-                val x = number(4, 412)
-                val rows = listOf(number(490, 560), number(780, 945), number(4, 46), number(560, 880))
-                capacitor(x, dice.pick(rows))
-            }
-            repeat(2600) { rowOfParts() }
-            repeat(300) {
-                val x = number(4, 428)
-                val y = number(4, 956)
-                if (isFree(x - 2, y - 2, 4f, 4f, 0f)) {
-                    dot(x, y, 1.9f, "b8954c")
-                    dot(x - 0.5f, y - 0.5f, 1f, "e6cd8d")
-                }
-            }
+            box(0f, 0f, PodHome.WIDTH, height, fade(0f, 0f, PodHome.WIDTH, 0f, "34352f", "5f5e53"))
+            canvas.save()
+            canvas.translate(0f, height - LONG)
+            canvas.save()
+            // The board has units of its own, with the middle of the wheel at 760, 680.
+            canvas.translate(PodHome.WIDTH / 2, LONG - WHEEL_ABOVE_BOTTOM)
+            canvas.scale(0.322f, 0.344f)
+            canvas.translate(-760f, -680f)
+            board()
+            canvas.restore()
+            canvas.restore()
             plastic()
         }
 
-        /** Copper under the varnish. */
-        private fun copperArea() {
-            val x = number(-20, 400)
-            val y = number(-20, 940)
-            val w = number(30, 120)
-            val h = number(20, 90)
-            val cut = 8f
-            val shape = Path().apply {
-                moveTo(x + cut, y)
-                lineTo(x + w - cut, y)
-                lineTo(x + w, y + cut)
-                lineTo(x + w, y + h - cut)
-                lineTo(x + w - cut, y + h)
-                lineTo(x + cut, y + h)
-                lineTo(x, y + h - cut)
-                lineTo(x, y + cut)
-                close()
+        private fun board() {
+            box(98f, 300f, 1294f, 985f, fade(98f, 300f, 1392f, 1285f, "0c1814", "1a2a22"))
+            val rest = dice
+            dice = Dice(91)
+            repeat(26) {
+                box(number(100, 1100), number(310, 1200), number(60, 200), number(40, 130), dice.pick(listOf("1f3a2f99", "0f1a1688", "2b463a77")))
             }
-            fill.color = hex(dice.pick(listOf("37493fcc", "2d3c35cc", "3f5146b3")))
-            canvas.drawPath(shape, fill)
-            line.color = hex("1a2420")
-            line.strokeWidth = 0.8f
-            canvas.drawPath(shape, line)
+            dice = rest
+            repeat(70) { tracks() }
+            dice = Dice(4711)
+            parts(1115, 330, 1180, 470, 16)
+            parts(1190, 560, 1250, 780, 16)
+            parts(1130, 900, 1180, 1270, 44)
+            parts(1185, 1150, 1225, 1270, 14)
+            parts(1090, 1050, 1130, 1270, 16)
+            parts(1230, 1246, 1378, 1270, 10)
+            dice = rest
+            parts(110, 320, 375, 480, 55)
+            parts(290, 600, 330, 780, 14)
+            parts(112, 800, 372, 1270, 210)
+            parts(1185, 350, 1378, 520, 55)
+            parts(1262, 655, 1378, 1235, 135)
+            parts(1185, 790, 1262, 1030, 40)
+            parts(440, 1090, 590, 1265, 50)
+            parts(880, 1100, 1090, 1265, 55)
+            repeat(260) {
+                val x = dice.pick(listOf(number(110, 375), number(1190, 1380), number(450, 1090)))
+                val y = if (x > 400 && x < 1100) number(1090, 1270) else number(320, 1270)
+                dot(x, y, 2.6f, "cfccb4")
+            }
+            boxes(
+                "1c6b4a", 242f, 1186f, 50f, 42f, 395f, 1200f, 46f, 36f, 300f, 1215f, 60f, 18f, 190f, 462f, 34f, 26f, 345f, 790f, 16f, 60f,
+            )
+            wires()
+            chip(207f, 362f, 96f, 96f, hasPins = true, "27", "R4")
+            capacitors()
+            coil()
+            cable()
+            chip(1190f, 382f, 52f, 62f)
+            chip(1270f, 372f, 48f, 54f)
+            chip(1288f, 470f, 22f, 34f)
+            chip(1322f, 470f, 22f, 34f)
+            for (y in 360 until 455 step 14) box(1330f, y.toFloat(), 46f, 6f, dice.pick(listOf("c7c6ae", "8d8b77")))
+            chip(1257f, 538f, 92f, 108f, hasPins = false, "K4M", "512", "-75")
+            for (y in 542 until 645 step 9) box(1349f, y.toFloat(), 14f, 4.5f, "c4c2ac")
+            box(1262f, 526f, 82f, 5f, "c4c2ac")
+            for (i in 0 until 9) box(1284f, 672f + i * 10, number(60, 98), 3.5f, "b9b7a2")
+            wire("e6e3cf", 5f, 1300f, 672f, 1300f, 705f)
+            box(1184f, 1036f, 102f, 104f, "0b0c0d")
+            box(1184f, 1036f, 102f, 2f, "3a3d3f")
+            box(1230f, 1156f, 66f, 84f, "0a0b0c")
+            box(1296f, 1160f, 8f, 76f, "c4c2ac")
+            dot(1175f, 1124f, 16f, "e8c21a")
+            dot(1170f, 1119f, 6f, "fff08a")
+            belowTheWheel()
+            metalStrip()
         }
 
-        private fun hole(x: Float, y: Float, radius: Float) {
-            dot(x, y, radius, "8f8a6d")
-            dot(x - 0.3f, y - 0.3f, radius * 0.75f, "c3bfa4")
-            dot(x, y, radius * 0.45f, "101512")
-        }
-
-        /** A bundle of tracks side by side that bends once. */
+        /** Thin tracks side by side. */
         private fun tracks() {
+            val x = dice.pick(listOf(number(110, 380), number(1180, 1370), number(420, 980)))
+            val y = if (x > 400 && x < 1000) number(1080, 1260) else number(320, 1260)
+            val count = number(2, 7).toInt()
             val isUpright = dice.next() < 0.5
-            val count = dice.between(3, 12)
-            val x = number(-20, 420)
-            val y = number(-20, 950)
-            val side = if (dice.next() < 0.5) 1 else -1
-            val first = number(12, 70)
-            val slope = number(6, 34)
-            val last = number(12, 70)
-            for (track in 0 until count) {
-                val across = track * 2.1f
-                val bend = first - across * 0.414f * side
-                val end = across + side * slope
-                val points = listOf(
-                    0f to across, bend to across, bend + slope to end, bend + slope + last + (track % 2) * 4 to end,
-                ).map { (along, off) -> if (isUpright) x + off to y + along else x + along to y + off }
-                for ((shift, colour, thick) in listOf(Triple(0.45f, "141d18", 1.1f), Triple(0f, "566e60", 0.95f))) {
-                    line.color = hex(colour)
-                    line.strokeWidth = thick
-                    canvas.drawPath(
-                        Path().apply {
-                            points.forEachIndexed { i, (px, py) -> if (i == 0) moveTo(px + shift, py + shift) else lineTo(px + shift, py + shift) }
-                        },
-                        line,
-                    )
+            val length = number(25, 80)
+            for (i in 0 until count) {
+                val away = i * 7f
+                if (isUpright) wire("7c8a7c", 1.6f, x + away, y, x + away, y + length)
+                else wire("7c8a7c", 1.6f, x, y + away, x + length, y + away)
+            }
+        }
+
+        /** Rows of up to five tiny parts, anywhere between two corners. */
+        private fun parts(left: Int, top: Int, right: Int, bottom: Int, rows: Int) = repeat(rows) {
+            val isUpright = dice.next() < 0.5
+            val count = number(1, 6).toInt()
+            val x = number(left, right)
+            val y = number(top, bottom)
+            val body = dice.pick(listOf("0c0f0e", "0c0f0e", "141816", "0c0f0e", "5e4f33", "33362f"))
+            val ends = dice.pick(listOf("f0f2e2", "a9ae9c", "7d8576", "c9ccb8", "5c665b"))
+            for (i in 0 until count) {
+                val partX = if (isUpright) x + i * 11 else x
+                val partY = if (isUpright) y else y + i * 11
+                if (partX > right || partY > bottom) break
+                if (isUpright) {
+                    box(partX, partY, 6f, 15f, ends)
+                    box(partX, partY + 4.5f, 6f, 6f, body)
+                } else {
+                    box(partX, partY, 15f, 6f, ends)
+                    box(partX + 4.5f, partY, 6f, 6f, body)
                 }
-                if (track % 2 == 0) hole(points[3].first, points[3].second, 1.25f)
-                if (track % 3 == 0) hole(points[0].first, points[0].second, 1.1f)
             }
         }
 
-        private fun solderPoints() {
-            val x = number(0, 420)
-            val y = number(0, 950)
-            // The limits are rolled again for every point, which leaves ragged edges.
-            var column = 0
-            while (column < dice.between(3, 8)) {
-                var row = 0
-                while (row < dice.between(1, 4)) hole(x + column * 4, y + row++ * 4, 1.2f)
-                column++
+        private fun wires() {
+            pen("8f9686", 3f)
+            for (radius in listOf(462f, 474f)) for ((from, until) in listOf(2.2f to 2.62f, 3.75f to 4.05f, 5.4f to 5.65f)) {
+                canvas.drawArc(
+                    760 - radius, 680 - radius, 760 + radius, 680 + radius,
+                    Math.toDegrees(from.toDouble()).toFloat(), Math.toDegrees((until - from).toDouble()).toFloat(), false, line,
+                )
+            }
+            wire("a3a897", 4f, 345f, 925f, 386f, 968f, 386f, 1312f)
+            wire("a3a897", 4f, 410f, 950f, 410f, 1000f, 442f, 1022f, 492f, 1022f)
+            wire("a3a897", 4f, 421f, 1010f, 421f, 1312f)
+            wire("c3c0a8", 4f, 1112f, 950f, 1112f, 1000f, 1080f, 1022f, 1030f, 1022f)
+            wire("d0cdb5", 3f, 1112f, 1010f, 1112f, 1290f)
+            wire("c3c7b5", 4f, 470f, 1050f, 575f, 1110f)
+            for (x in listOf(450f, 1050f)) dot(x, 347f, 9f, "0c1210", "c9c7ae", 4f)
+        }
+
+        private fun chip(x: Float, y: Float, w: Float, h: Float, hasPins: Boolean = false, vararg text: String) {
+            if (hasPins) {
+                for (pin in 6 until w.toInt() - 6 step 10) box(x + pin, y - 9, 5f, h + 18, "c4c2ac")
+                for (pin in 6 until h.toInt() - 6 step 10) box(x - 9, y + pin, w + 18, 5f, "c4c2ac")
+            }
+            box(x + 3, y + 4, w, h, "00000088")
+            box(x, y, w, h, fade(x, y, x + w, y + h, "2b2e2f", "101213"))
+            box(x, y, w, 2f, "54585a")
+            text.forEachIndexed { i, row -> write(row, x + w * 0.14f, y + h * 0.42f + i * 17, 15f, "7d8282") }
+        }
+
+        private fun capacitors() {
+            capacitor(142f, 345f, 30f, 34f, "45463f")
+            capacitor(142f, 415f, 26f, 58f)
+            capacitor(157f, 890f, 28f, 60f)
+            capacitor(222f, 848f, 42f, 28f)
+            capacitor(276f, 908f, 52f, 28f)
+            capacitor(338f, 966f, 24f, 52f)
+            capacitor(154f, 1040f, 34f, 64f)
+            capacitor(206f, 1040f, 34f, 64f)
+            capacitor(160f, 606f, 36f, 18f)
+            capacitor(1252f, 762f, 24f, 58f)
+            capacitor(1333f, 846f, 26f, 54f)
+            capacitor(1326f, 936f, 24f, 34f, "7a3f22")
+            capacitor(1338f, 1124f, 28f, 18f)
+            capacitor(1372f, 1166f, 16f, 42f, "8a4a2c")
+            capacitor(525f, 1142f, 20f, 52f)
+            capacitor(886f, 1132f, 20f, 50f)
+            capacitor(922f, 1132f, 20f, 50f)
+            capacitor(880f, 1212f, 18f, 48f)
+            capacitor(1253f, 470f, 20f, 42f)
+        }
+
+        private fun capacitor(x: Float, y: Float, w: Float, h: Float, body: String = "a07f45") {
+            box(x + 3, y + 4, w, h, "00000077")
+            if (h > w) {
+                val end = h * 0.24f
+                box(x, y, w, h, fade(x, y, x + w, y, "e6e3cf", "a9a690"))
+                box(x, y + end, w, h - 2 * end, fade(x, 0f, x + w, 0f, body, "6f5527"))
+            } else {
+                val end = w * 0.24f
+                box(x, y, w, h, fade(x, y, x, y + h, "e6e3cf", "a9a690"))
+                box(x + end, y, w - 2 * end, h, fade(0f, y, 0f, y + h, body, "6f5527"))
             }
         }
 
-        private fun code() = dice.pick(listOf("K", "S", "PP", "TL", "WM", "BC", "AT")) + dice.between(1000, 9999) +
-            dice.pick(listOf("A", "B", "C", "-F", "E"))
-
-        private fun chip(x: Float, y: Float, w: Float, h: Float) {
-            take(x - 5, y - 5, w + 10, h + 10)
-            line.color = hex("c9cfc899")
-            line.strokeWidth = 0.6f
-            canvas.drawRect(x - 6.5f, y - 6.5f, x + w + 6.5f, y + h + 6.5f, line)
-            var pin = 3f
-            while (pin < w - 3) {
-                shine(x + pin, y - 4.5f, 1.6f, h + 9, "e2e1da", "8e8d86", sideways = true)
-                box(x + pin, y - 4.5f, 1.6f, 1f, "ffffff99")
-                box(x + pin, y + h + 3.4f, 1.6f, 1.1f, "5d5c57")
-                pin += 3.1f
-            }
-            pin = 3f
-            while (pin < h - 3) {
-                box(x - 4.5f, y + pin, w + 9, 1.6f, "bdbcb4")
-                box(x - 4.5f, y + pin, 1.2f, 1.6f, "f0efe8")
-                box(x + w + 3.3f, y + pin, 1.2f, 1.6f, "6b6a65")
-                pin += 3.1f
-            }
-            shadow(x, y, w, h, 2f)
-            shine(x, y, w, h, "2f3134", "141517")
-            box(x, y, w, 0.7f, "5b5e61")
-            box(x, y, 0.7f, h, "46494c")
-            dot(x + 5, y + 5, 1.5f, "0a0b0c")
-            val size = minOf(6f, w / 8)
-            write(code(), x + w * 0.14f, y + h * 0.46f, size, "9a9d9c")
-            write(code(), x + w * 0.14f, y + h * 0.46f + size * 1.35f, size * 0.85f, "7c7f7e")
+        private fun coil() {
+            box(132f, 632f, 72f, 76f, "0d1010")
+            box(140f, 640f, 58f, 40f, "1d2122")
+            write("222", 146f, 672f, 20f, "a9ab9c")
+            shape("b9b8a6", 134f, 686f, 186f, 684f, 160f, 706f, 140f, 706f)
         }
 
         /** The orange cable on the left. */
-        private fun ribbon() {
-            take(0f, 640f, 64f, 140f)
-            val shape = Path().apply {
-                moveTo(0f, 650f)
-                lineTo(56f, 650f)
-                lineTo(56f, 676f)
-                lineTo(34f, 684f)
-                lineTo(30f, 772f)
-                lineTo(0f, 772f)
-                close()
-            }
-            fill.color = hex("9a5a22")
-            fill.setShadowLayer(5f, 0f, 3f, 0xCC000000.toInt())
-            canvas.drawPath(shape, fill)
-            fill.clearShadowLayer()
-            canvas.save()
-            canvas.clipPath(shape)
-            shine(0f, 640f, 60f, 140f, "d08a3e", "8a4c1a")
-            line.strokeWidth = 1f
-            for (wire in 0 until 10) {
-                line.color = hex(if (wire % 2 == 1) "e3a55c" else "a7652a")
-                canvas.drawPath(
-                    Path().apply {
-                        moveTo(3 + wire * 2.8f, 772f)
-                        lineTo(3 + wire * 2.8f, 684f)
-                        lineTo(10 + wire * 4.4f, 674f)
-                        lineTo(10 + wire * 4.4f, 650f)
-                    },
-                    line,
-                )
-            }
-            write("FLEX-0372-A", 5f, 664f, 6f, "4c2608")
-            write("REV 05", 5f, 671f, 5f, "4c2608")
-            shine(0f, 700f, 34f, 10f, "ffffff40", "ffffff00")
-            canvas.restore()
-            for (contact in 0 until 11) shine(6 + contact * 4.4f, 645f, 2.6f, 7f, "f1d490", "a47a2e")
-        }
-
-        private fun connector(x: Float, y: Float, pins: Int) {
-            val w = pins * 4 + 8f
-            take(x - 2, y - 5, w + 4, 22f)
-            for (pin in 0 until pins) shine(x + 5 + pin * 4, y - 4, 2f, 19f, "f0d99a", "8d6c2c")
-            shadow(x, y, w, 11f, 1.5f)
-            shine(x, y, w, 11f, "d6d0bd", "9f9986")
-            box(x + 3, y + 4, w - 6, 3.4f, "6d675a")
-            for (pin in 0 until pins) box(x + 5 + pin * 4, y + 4, 1.6f, 3.4f, "d9b765")
-        }
-
-        /** A shiny metal box. */
-        private fun can(x: Float, y: Float, w: Float, h: Float) {
-            if (!isFree(x, y, w, h, 2f)) return
-            take(x, y, w, h)
-            fill.color = hex("999999")
-            fill.setShadowLayer(3f, 0f, 2f, 0xCC000000.toInt())
-            canvas.drawRoundRect(x, y, x + w, y + h, 3f, 3f, fill)
-            fill.clearShadowLayer()
-            fill.shader = LinearGradient(
-                x, y, x + w, y + h,
-                listOf("8c8f90", "e4e6e5", "a5a8a8", "d5d7d6", "7d8081").map(::hex).toIntArray(), null, Shader.TileMode.CLAMP,
+        private fun cable() {
+            val copper = fade(92f, 500f, 335f, 790f, "a4561c", "c9761f")
+            shape(copper, 236f, 585f, 276f, 585f, 276f, 770f, 262f, 790f, 100f, 790f, 100f, 744f, 236f, 744f)
+            shape("59401f", 212f, 588f, 236f, 588f, 236f, 744f, 212f, 730f)
+            wire("e39a3f", 5f, 250f, 590f, 250f, 757f, 100f, 757f)
+            wire("8a4a12", 4f, 264f, 590f, 264f, 772f, 100f, 772f)
+            shape(
+                fade(92f, 500f, 335f, 590f, "6d3410", "a3541a"),
+                92f, 502f, 250f, 496f, 338f, 512f, 334f, 580f, 300f, 596f, 92f, 590f,
             )
-            canvas.drawRoundRect(x, y, x + w, y + h, 3f, 3f, fill)
-            fill.shader = null
-            line.color = hex("5f6263")
-            line.strokeWidth = 0.6f
-            canvas.drawRoundRect(x + 1.6f, y + 1.6f, x + w - 1.6f, y + h - 1.6f, 2f, 2f, line)
-            write("${dice.between(12, 40)}.000", x + 3.4f, y + h / 2 + 1.6f, 4.4f, "4d5051")
+            write("RS821-0372-0", 136f, 528f, 22f, "f0dcc0")
+            write("ASSY # 631-010", 136f, 552f, 22f, "f0dcc0")
+            write("REV 2005", 136f, 577f, 22f, "f0dcc0")
         }
 
-        private fun coil(x: Float, y: Float, size: Float) {
-            if (!isFree(x, y, size, size, 2f)) return
-            take(x, y, size, size)
-            shadow(x, y, size, size, 1.5f)
-            shine(x, y, size, size, "8d9091", "5c5f61")
-            line.color = hex("b0733f")
-            line.strokeWidth = 0.9f
-            var radius = 3f
-            while (radius < size / 2 - 2) {
-                canvas.drawCircle(x + size / 2, y + size / 2, radius, line)
-                radius += 1.7f
+        private fun belowTheWheel() {
+            for ((row, y) in (1104 until 1204 step 16).withIndex()) for (x in 560 + row % 2 * 11 until 876 step 22) {
+                if (dice.next() < 0.95) box(x.toFloat(), y.toFloat(), 11f, 9f, dice.pick(listOf("cfd0ba", "b4b7a3", "dcdac4")))
             }
-            dot(x + size / 2, y + size / 2, 2.6f, "6a6d6f")
-        }
-
-        private fun capacitor(x: Float, y: Float) {
-            if (!isFree(x, y, 17f, 9f, 1.5f)) return
-            take(x, y, 17f, 9f)
-            shadow(x, y, 17f, 9f, 1.2f)
-            box(x, y + 1, 17f, 7f, "c9c8c2")
-            shine(x + 1.6f, y, 13.8f, 9f, "d39a45", "93621f")
-            box(x + 2.4f, y, 2.6f, 9f, "5f3d12")
-            write("107", x + 6.4f, y + 6.4f, 4.6f, "4a2f0d")
-        }
-
-        /** Up to six tiny parts of one kind next to each other. */
-        private fun rowOfParts() {
-            val isUpright = dice.next() < 0.5
-            val count = dice.between(1, 7)
-            val kind = dice.pick(listOf('c', 'c', 'c', 'b', 'b', 'c', 'r'))
-            val x = number(4, 426)
-            val y = number(4, 954)
-            val w = if (isUpright) count * GAP else LONG
-            val h = if (isUpright) LONG else count * GAP
-            if (x + w > 430 || !isFree(x, y, w, h, 1.6f)) return
-            take(x, y, w, h)
-            for (i in 0 until count) part(if (isUpright) x + i * GAP else x, if (isUpright) y else y + i * GAP, isUpright, kind)
-            if (dice.next() < 0.35 && isFree(x, y - 5, 14f, 4f, 0f)) {
-                write((if (kind == 'r') "R" else "C") + dice.between(1, 400), x, y - 1.2f, 3.6f, "cdd3cccc")
+            for (x in 600 until 880 step 14) for (y in listOf(1212f, 1223f)) box(x.toFloat(), y, 7f, 6f, "aeb09c")
+            for (x in listOf(630f, 726f, 792f)) {
+                for (pin in 4 until 40 step 9) box(x + pin, 1222f, 4f, 50f, "c4c2ac")
+                box(x, 1228f, 44f, 38f, "17191a")
             }
+            for (x in 684 until 720 step 12) for (y in 1230 until 1268 step 9) box(x.toFloat(), y.toFloat(), 7f, 5f, "cfccb4")
+            wire("d0cdb5", 3f, 850f, 1218f, 866f, 1218f, 866f, 1264f, 850f, 1264f)
+            wire("d0cdb5", 3f, 926f, 1218f, 910f, 1218f, 910f, 1264f, 926f, 1264f)
+            for (y in listOf(1226f, 1287f)) for (x in listOf(520f, 1020f)) {
+                plate(x - 15, y - 22, 30f, 44f, 14f, fade(x - 15, y - 22, x + 15, y + 22, "f3f1e0", "a19f8b"))
+                dot(x, y, 6f, "6b6a5c")
+            }
+            dot(560f, 1250f, 17f, "2a2f2d", "6b7068")
+            dot(968f, 1238f, 17f, "2a2f2d", "6b7068")
         }
 
-        private fun part(x: Float, y: Float, isUpright: Boolean, kind: Char) {
-            val w = if (isUpright) SHORT else LONG
-            val h = if (isUpright) LONG else SHORT
-            box(x + 0.8f, y + 1.1f, w, h, "00000099")
-            when (kind) {
-                'c' -> shine(x, y, w, h, "bd9f76", "836845")
-                'b' -> shine(x, y, w, h, "a19888", "6e675b")
-                else -> shine(x, y, w, h, "3a3d40", "222426")
+        private fun metalStrip() {
+            box(88f, 212f, 1316f, 92f, fade(88f, 212f, 1404f, 304f, "4c5250", "b6b7a9"))
+            box(88f, 236f, 1316f, 22f, "14181861")
+            box(88f, 284f, 1316f, 8f, "fffff538")
+            box(88f, 298f, 1316f, 5f, "d9d8c8")
+            box(440f, 232f, 560f, 4f, "1c1d1b")
+            plate(104f, 228f, 102f, 68f, 16f, plain("20262a"), "c9c8b8", 4f)
+            plate(1284f, 228f, 104f, 68f, 16f, plain("20262a"), "c9c8b8", 4f)
+            for (x in listOf(222f, 1194f)) {
+                plate(x, 206f, 78f, 76f, 10f, fade(x, 206f, x + 78, 282f, "f1eedc", "b3b09c"))
+                dot(x + 38, 244f, 17f, "cfccb8", "77766a")
+                dot(x + 38, 244f, 7f, "2b2b27")
             }
-            if (isUpright) {
-                box(x, y, w, END, "e6e5df")
-                box(x, y + h - END, w, END, "a3a29b")
-            } else {
-                box(x, y, END, h, "e6e5df")
-                box(x + w - END, y, END, h, "a3a29b")
-            }
-            box(x, y, w, 0.5f, "ffffff59")
+            box(1008f, 230f, 44f, 12f, "e2b52c")
+            box(1085f, 228f, 60f, 9f, "cfc9f0")
         }
 
-        /** The smoked plastic in front, with its bright edge and six screws. */
+        /** The case around the board, and the black glass around the screen. */
         private fun plastic() {
-            fill.color = Color.argb((SMOKE * 255).toInt(), 9, 12, 13)
-            canvas.drawRect(0f, 0f, seenWidth, seenHeight, fill)
-            fill.color = Color.BLACK
-            fill.shader = LinearGradient(
-                0f, 0f, seenWidth, seenHeight,
-                listOf("ffffff21", "ffffff05", "ffffff14", "ffffff00", "0000006b").map(::hex).toIntArray(),
-                floatArrayOf(0f, 0.3f, 0.52f, 0.56f, 1f), Shader.TileMode.CLAMP,
-            )
-            canvas.drawRect(0f, 0f, seenWidth, seenHeight, fill)
-            fill.shader = null
-            val shine = 0.42f - SMOKE * 0.42f
-            for ((thick, inset, strength) in listOf(Triple(9f, 4.5f, 0.8f), Triple(2f, 10f, 1.3f), Triple(1f, 14f, 0.6f))) {
-                line.color = Color.argb((shine * strength * 255).toInt(), 222, 230, 232)
-                line.strokeWidth = thick
-                val corner = 28 - inset * 0.6f
-                canvas.drawRoundRect(inset, inset, seenWidth - inset, seenHeight - inset, corner, corner, line)
-            }
-            for (y in listOf(30f, 494f, seenHeight - 24)) for (x in listOf(25f, seenWidth - 25)) screw(x, y)
+            side(0f, isRight = false)
+            side(419f, isRight = true)
+            canvas.save()
+            canvas.translate(0f, height - LONG)
+            plate(3f, 712f, 11f, 85f, 2f, fade(3f, 0f, 14f, 0f, "e07f1a", "a9530d"))
+            box(13f, 741f, 4f, 16f, "b8681c")
+            dot(8f, 752f, 1.8f, "3b1c05", "e8b06a", 0.6f)
+            box(0f, 927f, 432f, 33f, fade(0f, 927f, 432f, 960f, "3f4039", "a5a392"))
+            box(13f, 927f, 406f, 1.2f, "e0decd")
+            box(13f, 934f, 406f, 0.8f, "ffffff44")
+            plate(70f, 937f, 42f, 9f, 3f, plain("23241f"), "b5b3a0", 0.8f)
+            plate(318f, 937f, 56f, 9f, 3f, plain("23241f"), "b5b3a0", 0.8f)
+            canvas.restore()
+            val glass = height - LONG + 545
+            plate(12f, 14f, 408f, glass, 12f, fade(0f, 14f, 0f, 14 + glass, "0b0c0e", "060708"), "55564d", 1.2f)
+            canvas.translate(0f, height - LONG)
+            box(14f, 556f, 404f, 2f, "c9c8b8")
+            box(0f, 559f, 432f, 401f, fade(0f, 559f, 432f, 960f, "0408084d", "06090905"))
+            box(0f, 559f, 432f, 401f, RadialGradient(40f, 840f, 130f, hex("e1ebd71f"), hex("e1ebd700"), Shader.TileMode.CLAMP))
+            pen("f0eede80", 1.4f)
+            val round = floatArrayOf(0f, 0f, 0f, 0f, 18f, 18f, 18f, 18f)
+            canvas.drawPath(Path().apply { addRoundRect(13f, 600f, 419f, 927f, round, Path.Direction.CW) }, line)
+            canvas.translate(0f, LONG - height)
+            outline(1f, 1f, 430f, height - 2, 30f, "ebe9d78c", 1.6f)
         }
 
-        private fun screw(x: Float, y: Float) {
-            fill.color = Color.BLACK
-            fill.shader = RadialGradient(x - 2, y - 2, 8f, hex("c6c8c7"), hex("5b5d5d"), Shader.TileMode.CLAMP)
-            fill.alpha = 175
-            canvas.drawCircle(x, y, 7f, fill)
-            fill.shader = null
-            line.color = hex("1c1d1eaf")
-            line.strokeWidth = 1.8f
-            canvas.drawLine(x - 3.6f, y - 1.5f, x + 3.6f, y + 1.5f, line)
-            canvas.drawLine(x + 1.5f, y - 3.6f, x - 1.5f, y + 3.6f, line)
+        private fun side(x: Float, isRight: Boolean) {
+            box(x, 0f, 13f, height, if (isRight) fade(x, 0f, x + 13, 0f, "8d8b7c", "4a4a42") else fade(x, 0f, x + 13, 0f, "2a2b27", "77776a"))
+            box(x + if (isRight) 1 else 11, 0f, 1f, height, "d8d6c6aa")
+            box(x + if (isRight) 9 else 4, 0f, 0.8f, height, "ffffff55")
+            var y = 40f
+            while (y < height - 30) {
+                box(x + 3, y, 7f, number(12, 40), dice.pick(listOf("1a1b18aa", "b5b3a066", "5d5c5088")))
+                y += number(50, 120)
+            }
         }
     }
 
-    private const val LONG = 6.4f
-    private const val SHORT = 3.6f
-    private const val GAP = 5.2f
-    private const val END = 1.5f
+    private const val LONG = 960f
 }

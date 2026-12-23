@@ -40,7 +40,7 @@ A short pause works: in a [six-week study](https://pmc.ncbi.nlm.nih.gov/articles
 | **CRT** | Terminal on a curved old monitor | None | No |
 | **Cassette** | An old handheld game | Light sage, Light cream, Dark sage, Dark navy, Black, White | A cassette with the song written on it by hand, turning reels and built-in keys |
 | **Radio** | An old handheld game | The same six colours | A radio with jumping bars |
-| **iPod** | A small screen above a click wheel | Charcoal, Dimmed silver, Lightly smoked | Album cover in dots, controlled with the wheel |
+| **iPod** | A small screen above a click wheel | Charcoal, Dimmed silver, Transparent mod | Album cover in dots, controlled with the wheel |
 
 On the iPod, turn the wheel to move through your apps or change the volume. MENU switches between your apps and the music.
 

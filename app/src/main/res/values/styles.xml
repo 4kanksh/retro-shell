@@ -14,6 +14,13 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
+    <style name="PodBlue" parent="Pod">
+        <item name="android:windowBackground">@color/pod_blue</item>
+        <item name="android:colorBackground">@color/pod_blue</item>
+        <item name="android:colorAccent">#97CFFF</item>
+        <item name="android:statusBarColor">@color/pod_blue</item>
+    </style>
+
     <style name="Terminal" parent="Dark">
         <item name="android:colorAccent">#1FE07A</item>
     </style>

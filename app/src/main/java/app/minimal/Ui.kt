@@ -91,13 +91,14 @@ enum class Look(
             quiet = 0xFF8B887D.toInt(), dim = 0xFF2A2925.toInt(), progress = 0xFF8B887D.toInt(),
         ),
     ),
+    /** Its screen glows blue, like a real one with a blue theme. */
     POD_SMOKED(
-        "pod_smoked", R.string.pod_smoked, R.style.Pod, Color.BLACK, 0xFFC3CAD2.toInt(), 1f,
+        "pod_smoked", R.string.pod_smoked, R.style.PodBlue, 0xFF07182B.toInt(), 0xFF97CFFF.toInt(), 1f,
         pod = Pod(
             top = 0xFF1C2321.toInt(), bottom = 0xFF111615.toInt(), isClear = true,
             wheelTop = 0xFF131314.toInt(), wheelBottom = 0xFF070708.toInt(), symbol = 0xFFB9B9B6.toInt(),
             buttonTop = 0xFF57585A.toInt(), buttonBottom = 0xFF333436.toInt(),
-            quiet = 0xFF83909E.toInt(), dim = 0xFF222C37.toInt(), progress = 0xFF83909E.toInt(),
+            quiet = 0xFF5B9BD5.toInt(), dim = 0xFF12365C.toInt(), progress = 0xFF6DB4FF.toInt(),
         ),
     );
 

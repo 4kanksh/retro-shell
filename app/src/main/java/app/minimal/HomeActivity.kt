@@ -101,7 +101,7 @@ class HomeActivity : BaseActivity() {
         if (ui.isCurved) curve(screen)
         ui.look.shades?.let { showLandscape(screen, it) }
         if (ui.look.pod?.isClear != true) CircuitBoard.forget()
-        ui.look.pod?.let { pod -> podCase = PodCase(pod, resources.displayMetrics.density).also { screen.background = it } }
+        ui.look.pod?.let { pod -> podCase = PodCase(pod, ui.look.background, resources.displayMetrics.density).also { screen.background = it } }
         closeDrawer()
         prefs.noticeFirstLaunch()
         // Keeps the home screen from flashing up before the tutorial. It comes back as soon as the tutorial covers it.

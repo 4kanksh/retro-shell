@@ -127,7 +127,7 @@
     <string name="theme_pod">iPod</string>
     <string name="pod_charcoal">Charcoal</string>
     <string name="pod_silver">Dimmed silver</string>
-    <string name="pod_smoked">Lightly smoked</string>
+    <string name="pod_smoked">Transparent mod</string>
     <string name="pod_menu">MENU</string>
     <string name="pod_menu_description">Menu: switches between your apps and the music player</string>
     <string name="pod_button_description">Middle button: opens the highlighted app, or the music app</string>

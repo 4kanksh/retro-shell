@@ -278,13 +278,17 @@ class PodHome(
             cornerRadius = px(10).toFloat()
         }
         screen.setPadding(bezel, bezel, bezel, bezel)
-        val wheelSize = px(if (pod.isClear) 308 else 340)
+        val wheelSize = px(if (pod.isClear) CircuitBoard.WHEEL else 340)
         // What is left over goes above, between and below, so that a longer phone doesn't leave one large gap.
         val free = height - px(SCREEN) - wheelSize
         val top = free * 14 / 100
         screen.layoutParams = LayoutParams(px(384), px(SCREEN), Gravity.CENTER_HORIZONTAL).apply { topMargin = top }
         wheel.layoutParams = LayoutParams(wheelSize, wheelSize, Gravity.CENTER_HORIZONTAL).apply {
-            topMargin = top + px(SCREEN) + (free - top) * 55 / 100
+            topMargin = if (pod.isClear) {
+                height - px(CircuitBoard.WHEEL_ABOVE_BOTTOM) - wheelSize / 2
+            } else {
+                top + px(SCREEN) + (free - top) * 55 / 100
+            }
         }
         fitToday()
     }
@@ -644,12 +648,12 @@ class PodHome(
         }
     }
 
-    private companion object {
+    companion object {
         const val WIDTH = 432f
 
         /** The least height that has room for everything. */
         const val HEIGHT = 850f
-        const val SCREEN = 428
-        const val DOTS = 86
+        private const val SCREEN = 428
+        private const val DOTS = 86
     }
 }
