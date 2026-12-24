@@ -14,7 +14,8 @@ body{margin:0;letter-spacing:.2px;color:var(--fg);font:400 20px/1.5 var(--pixel)
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;opacity:.25;background:linear-gradient(var(--soft) 1px,transparent 1px) 0 0/4px 4px,linear-gradient(90deg,var(--soft) 1px,transparent 1px) 0 0/4px 4px}
 .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
 h1,h2,h3{font-family:var(--chunky);font-weight:400;line-height:1.4;margin:0;text-wrap:balance}
-h1{font-size:clamp(40px,5.4vw,64px);line-height:1.25}
+h1{font-size:clamp(40px,5.4vw,64px);line-height:1.25;display:flex;align-items:center;gap:.45em}
+h1 svg{height:2.2em;flex:none}
 h2{font-size:clamp(22px,2.8vw,32px)}
 h3{font-size:18px}
 p{margin:0;max-width:62ch}
@@ -29,7 +30,7 @@ section>.wrap>h2+p{margin-top:16px}
 header{padding:28px 0 0}
 header .wrap{border-bottom:4px solid var(--fg);width:min(1112px,100% - 48px);padding:0}
 header .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
-header .name{font:16px/1 var(--chunky);margin-right:auto;text-decoration:none;background:var(--accent);color:var(--on-accent);padding:16px}
+header .name{font:16px/1 var(--chunky);margin-right:auto;text-decoration:none;background:var(--accent);color:var(--on-accent);padding:8px 16px 8px 14px;display:flex;align-items:center;gap:14px}
 header .name:hover{color:var(--on-accent)}
 header nav{display:flex;flex-wrap:wrap;gap:4px 24px}
 header nav a{text-decoration:none;padding:6px 0}

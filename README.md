@@ -1,4 +1,4 @@
-# Retro Shell
+# <img src="docs/icon.svg" width="44" align="absmiddle" alt=""> Retro Shell
 
 A retro-themed, distraction-free home screen for Android that makes a smartphone feel like a simple phone.
 
