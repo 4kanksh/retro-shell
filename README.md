@@ -6,6 +6,33 @@ Your apps are just names: up to seven favourites on the home screen, and a searc
 
 People spend an average of [3 hours and 46 minutes a day](https://backlinko.com/smartphone-usage-statistics) online on their phones. From age 15 to 75, that adds up to **more than 9 years of your life**. Cutting back can help you [sleep better and feel less stressed](https://link.springer.com/article/10.1186/s12916-025-03944-z).
 
+<table>
+<tr>
+<td align="center"><img src="docs/themes/ipod-charcoal.gif" width="180" alt="iPod, Charcoal"><br><b>iPod</b><br>Charcoal</td>
+<td align="center"><img src="docs/themes/ipod-transparent-mod.gif" width="180" alt="iPod, Transparent mod"><br><b>iPod</b><br>Transparent mod</td>
+<td align="center"><img src="docs/themes/ipod-black-and-red.gif" width="180" alt="iPod, Black and red"><br><b>iPod</b><br>Black and red</td>
+<td align="center"><img src="docs/themes/ipod-blue-and-white.gif" width="180" alt="iPod, Blue and white"><br><b>iPod</b><br>Blue and white</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/themes/walkman-silver.gif" width="180" alt="Walkman, Silver"><br><b>Walkman</b><br>Silver</td>
+<td align="center"><img src="docs/themes/walkman-black.gif" width="180" alt="Walkman, Black"><br><b>Walkman</b><br>Black</td>
+<td align="center"><img src="docs/themes/night-void.gif" width="180" alt="Night, Void"><br><b>Night</b><br>Void</td>
+<td align="center"><img src="docs/themes/night-stars.gif" width="180" alt="Night, Stars"><br><b>Night</b><br>Stars</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/themes/terminal.gif" width="180" alt="Terminal, Green on black"><br><b>Terminal</b><br>Green on black</td>
+<td align="center"><img src="docs/themes/crt.gif" width="180" alt="CRT, Curved old monitor"><br><b>CRT</b><br>Curved old monitor</td>
+<td align="center"><img src="docs/themes/cassette-light-cream.gif" width="180" alt="Cassette, Light cream"><br><b>Cassette</b><br>Light cream</td>
+<td align="center"><img src="docs/themes/cassette-dark-sage.gif" width="180" alt="Cassette, Dark sage"><br><b>Cassette</b><br>Dark sage</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/themes/cassette-black.gif" width="180" alt="Cassette, Black"><br><b>Cassette</b><br>Black</td>
+<td align="center"><img src="docs/themes/radio-light-cream.gif" width="180" alt="Radio, Light cream"><br><b>Radio</b><br>Light cream</td>
+<td align="center"><img src="docs/themes/radio-light-sage.gif" width="180" alt="Radio, Light sage"><br><b>Radio</b><br>Light sage</td>
+<td align="center"><img src="docs/themes/radio-dark-navy.gif" width="180" alt="Radio, Dark navy"><br><b>Radio</b><br>Dark navy</td>
+</tr>
+</table>
+
 ## Features
 
 | Feature | How it helps you |
