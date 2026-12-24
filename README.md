@@ -2,7 +2,7 @@
 
 A retro-themed, distraction-free home screen for Android that makes a smartphone feel like a simple phone.
 
-<a href="https://retro-shell.vercel.app"><img src="docs/website-button.png" width="254" alt="Visit website"></a>
+<a href="https://retro-shell.vercel.app"><img src="docs/website-badge.svg" alt="Website: retro-shell.vercel.app"></a>
 
 It also makes cutting back on screen time fun, with the feel of retro devices like the iPod, the cassette player and the Walkman. Your apps are just names, with no icons, badges, feeds or ads. The app has no internet permission, so nothing it knows can leave your phone.
 
