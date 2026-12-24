@@ -2,6 +2,8 @@
 
 A retro-themed, distraction-free home screen for Android that makes a smartphone feel like a simple phone.
 
+<a href="https://retro-shell.vercel.app"><img src="docs/website-button.png" width="254" alt="Visit website"></a>
+
 It also makes cutting back on screen time fun, with the feel of retro devices like the iPod, the cassette player and the Walkman. Your apps are just names, with no icons, badges, feeds or ads. The app has no internet permission, so nothing it knows can leave your phone.
 
 People spend an average of [3 hours and 46 minutes a day](https://backlinko.com/smartphone-usage-statistics) online on their phones. From age 15 to 75, that adds up to **more than 9 years of your life**. Cutting back can help you [sleep better and feel less stressed](https://link.springer.com/article/10.1186/s12916-025-03944-z).
