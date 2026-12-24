@@ -1,6 +1,6 @@
 # Retro Shell
 
-A retro-themed, distraction-free home screen for Android that makes a smartphone feel like a simple phone.
+A retro-themed, distraction-free home screen for Android that makes a smartphone feel like a simple phone. It also makes cutting back on screen time fun, by bringing back the feel of retro devices: the click wheel of an iPod, the turning tape of a cassette, the buttons of a Walkman and the glow of a green screen.
 
 Your apps are just names: up to seven favourites on the home screen, and a searchable list of the rest when you swipe up. There are no app icons, badges, feeds or ads. The app has no internet permission, so nothing it knows can leave your phone.
 

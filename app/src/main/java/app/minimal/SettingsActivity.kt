@@ -96,6 +96,7 @@ class SettingsActivity : BaseActivity() {
         }
         rows.addView(ui.button(getString(R.string.hidden_apps, hidden.size)) { showHidden(hidden) })
         rows.addView(ui.button(getString(R.string.how_to_use)) { startActivity(Intent(this, HelpActivity::class.java)) })
+        rows.addView(ui.button(getString(R.string.about)) { startActivity(Intent(this, AboutActivity::class.java)) })
         rows.addView(ui.button(getString(R.string.font_license)) {
             val license = resources.openRawResource(R.raw.font_license).bufferedReader().use { it.readText() }
             ui.message(getString(R.string.font_license), license)

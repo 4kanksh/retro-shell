@@ -159,6 +159,13 @@
     <string name="tutorial_hold_result">Open settings, where you can change the theme, see your screen time and more.</string>
     <string name="tips_pod">In the iPod theme</string>
     <string name="how_to_use">How to use</string>
+
+    <string name="about">About</string>
+    <string name="about_time">I built Retro Shell to help people spend less time on their phones.</string>
+    <string name="about_fun">I also wanted it to be fun, so it brings back the feel of old devices: the click wheel, the cassette, the glowing green screen.</string>
+    <string name="about_hope">I hope it gives you some of your time back.</string>
+    <string name="about_built_by">Retro Shell %s · Built by Akanksh</string>
+    <string name="about_github" translatable="false">GitHub \@4kanksh</string>
     <string name="help_find">Find an app</string>
     <string name="help_find_result">Swipe up, then type its name.</string>
     <string name="help_change">Change an app</string>
