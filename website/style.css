@@ -1,0 +1,127 @@
+/* The 5 of Pixelify Sans looks like an 8, so numbers come from the other font. */
+@font-face{font-family:"Digits";src:url(fonts/press_start_2p.ttf) format("truetype");unicode-range:U+30-39;size-adjust:72%;font-display:swap}
+@font-face{font-family:"Press Start 2P";src:url(fonts/press_start_2p.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"Pixelify Sans";src:url(fonts/pixelify_sans.ttf) format("truetype");font-weight:400 700;font-display:swap}
+
+/* The page wears the colours of the chosen theme. Walkman, Silver is the start; script.js sets the others. */
+:root{--bg:#000000;--soft:#33363b;--fg:#e6e8ea;--quiet:#a4a8ae;--accent:#e6e8ea;--on-accent:#000000;
+  --pixel:"Digits","Pixelify Sans",ui-monospace,monospace;--chunky:"Press Start 2P",ui-monospace,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px;background:var(--bg)}
+/* The spacing also stops the font from joining f and i, which looks like an A. */
+body{margin:0;letter-spacing:.2px;color:var(--fg);font:400 20px/1.5 var(--pixel);transition:background-color .25s,color .25s}
+/* The fine grid of an old screen, over everything. */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;opacity:.25;background:linear-gradient(var(--soft) 1px,transparent 1px) 0 0/4px 4px,linear-gradient(90deg,var(--soft) 1px,transparent 1px) 0 0/4px 4px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:var(--chunky);font-weight:400;line-height:1.4;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,5.4vw,64px);line-height:1.25}
+h2{font-size:clamp(22px,2.8vw,32px)}
+h3{font-size:18px}
+p{margin:0;max-width:62ch}
+a{color:inherit;text-underline-offset:3px}
+a:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+img{display:block;max-width:100%;height:auto}
+.quiet{color:var(--quiet)}
+section{padding:88px 0 0}
+section>.wrap>h2+p{margin-top:16px}
+
+header{padding:28px 0 0}
+header .wrap{border-bottom:4px solid var(--fg);width:min(1112px,100% - 48px);padding:0}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
+header .name{font:16px/1 var(--chunky);margin-right:auto;text-decoration:none;background:var(--accent);color:var(--on-accent);padding:16px}
+header .name:hover{color:var(--on-accent)}
+header nav{display:flex;flex-wrap:wrap;gap:4px 24px}
+header nav a{text-decoration:none;padding:6px 0}
+
+.hero{padding-top:32px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) 308px 220px;gap:40px;align-items:center}
+.hero p{margin-top:20px;font-size:22px}
+.hero .phone{position:relative;z-index:10}
+/* A row of pixels closes the first screen. */
+hr{grid-column:1/-1;width:100%;height:4px;margin:56px 0 0;border:0;background:repeating-linear-gradient(90deg,var(--quiet) 0 4px,transparent 4px 16px)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+/* A key like the ones on the cassette player: stepped corners and an edge that disappears when pressed. */
+.button{--edge:var(--quiet);display:inline-block;font:500 20px/1.2 var(--pixel);text-decoration:none;color:var(--fg);background:var(--soft);border:0;padding:16px 22px 22px;box-shadow:inset 0 -8px 0 var(--edge);cursor:pointer;
+  clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+.button.main{background:var(--fg);color:var(--bg)}
+.button:hover{background:var(--accent);color:var(--on-accent)}
+.button:active{box-shadow:none;transform:translateY(4px)}
+.button:focus-visible{outline:0;background:var(--accent);color:var(--on-accent);text-decoration:underline}
+.hero .small{font-size:18px;margin-top:16px}
+.phone{width:308px;border:4px solid var(--fg);box-shadow:8px 8px 0 var(--soft);background:#000}
+
+.pause{display:block;margin:16px auto 0;padding:6px 10px;font:400 18px/1.2 var(--pixel);color:var(--quiet);background:none;border:0;cursor:pointer}
+.pause:hover{color:var(--accent)}
+
+/* The themes are picked from a list of names, like the apps in the app. */
+.picker{display:flex;flex-direction:column}
+.picker button{font:400 18px/1.2 var(--pixel);color:var(--fg);background:none;border:0;padding:8px 10px;text-align:left;cursor:pointer;white-space:nowrap}
+.picker button:hover{color:var(--accent)}
+.picker button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:40px}
+.facts p{border:4px solid var(--fg);padding:22px}
+.facts strong{display:block;font:400 24px/1.3 var(--chunky)}
+.bar{display:block;height:12px;margin:18px 0;background:linear-gradient(90deg,var(--accent),var(--accent)) 0/var(--part) 100% no-repeat var(--soft);-webkit-mask:repeating-linear-gradient(90deg,#000 0 12px,transparent 12px 16px);mask:repeating-linear-gradient(90deg,#000 0 12px,transparent 12px 16px)}
+
+.rows{margin:36px 0 0;border-top:4px solid var(--fg)}
+.rows div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px 32px;padding:14px 0;border-bottom:4px dotted var(--soft)}
+.rows dt{font:600 22px/1.35 var(--pixel)}
+.rows dd{margin:0}
+
+ol{margin:36px 0 0;padding:0;list-style:none;counter-reset:step;display:grid;gap:18px}
+ol li{counter-increment:step;display:grid;grid-template-columns:48px minmax(0,62ch);align-items:baseline}
+ol li::before{content:counter(step);font:20px/1 var(--chunky);color:var(--accent)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:56px}
+.controls .rows{margin-top:16px}
+.controls .rows div{grid-template-columns:1fr}
+
+.versions{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px}
+.version{border:4px solid var(--soft);padding:28px;display:flex;flex-direction:column;align-items:flex-start}
+.version.first{border-color:var(--fg)}
+.version ul{margin:16px 0 28px;padding-left:20px}
+.version li{margin:6px 0}
+.version .button{margin-top:auto}
+.note{margin-top:28px}
+.scroll{overflow-x:auto;margin-top:20px}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th:last-child,td:last-child{white-space:nowrap;padding-right:0}
+th,td{text-align:left;vertical-align:top;padding:12px 24px 12px 0;border-bottom:1px solid var(--soft)}
+th{font:500 18px var(--pixel)}
+.themes{margin-top:16px}
+.themes tbody th{font-weight:600;font-size:22px;white-space:nowrap}
+.themes td{min-width:180px}
+.themes td:last-child{white-space:normal}
+.sub{margin-top:56px}
+
+footer{margin-top:96px;padding:40px 0 56px;border-top:4px solid var(--fg);font-size:18px}
+footer p+p{margin-top:10px}
+pre{overflow-x:auto;border:1px solid var(--soft);padding:16px;font-size:14px;margin:12px 0 24px}
+summary{cursor:pointer;font:500 18px var(--pixel)}
+details{margin-bottom:24px}
+
+@media(max-width:1080px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr) 308px;gap:32px 48px}
+  .picker{grid-column:1/-1;grid-row:2;flex-direction:row;flex-wrap:wrap}
+}
+@media(max-width:760px){
+  section{padding-top:64px}
+  .hero{padding-top:16px}
+  .hero .wrap,.facts,.controls,.versions{grid-template-columns:minmax(0,1fr)}
+  .hero .wrap{gap:32px}
+  .show{width:308px;margin:0 auto}
+  hr{margin-top:32px}
+  .picker{grid-row:auto;flex-wrap:nowrap;overflow-x:auto;margin:0 -24px;padding:4px 24px 8px}
+  .picker button{padding:12px}
+  .facts{gap:28px}
+  .rows div{grid-template-columns:1fr}
+  .version{padding:22px}
+  /* On a phone, every theme becomes a small block instead of a wide row. */
+  .themes{min-width:0}
+  .themes thead{display:none}
+  .themes tr{display:block;padding:18px 0;border-bottom:4px dotted var(--soft)}
+  .themes tbody th,.themes td{display:block;padding:2px 0;border:0}
+  .themes td::before{content:attr(data-label) ": ";color:var(--quiet)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}body{transition:none}}
