@@ -56,9 +56,9 @@ class HomeActivity : BaseActivity() {
     private var todayText = ""
     private var player: MusicWidget? = null
 
-    /** Only in the iPod theme. It takes the place of everything else on the home screen. */
-    private var podHome: PodHome? = null
-    private var podCase: PodCase? = null
+    /** Only in the iPod and Walkman themes. It takes the place of everything else on the home screen. */
+    private var playerHome: PlayerHome? = null
+    private var case: Case? = null
     private val music = MusicReceiver { showMusic() }
     private lateinit var sessions: MusicSessions
 
@@ -102,15 +102,16 @@ class HomeActivity : BaseActivity() {
         if (ui.isCurved) curve(screen)
         ui.look.shades?.let { showLandscape(screen, it) }
         if (ui.look.pod?.isClear != true) CircuitBoard.forget()
+        playerHome?.frame = screen
+        ui.look.walkman?.let { walkman -> case = WalkmanCase(walkman, ui.look.background).also { screen.background = it } }
         ui.look.pod?.let { pod ->
-            podHome?.frame = screen
             // The frame of the iPod's screen may reach up beside the camera.
-            if (pod.isClear) listOf(home as ViewGroup, screen).forEach {
+            if (pod.body != null) listOf(home as ViewGroup, screen).forEach {
                 it.clipChildren = false
                 it.clipToPadding = false
             }
             val dp = resources.displayMetrics.density
-            podCase = PodCase(pod, ui.look.background, dp, Corners.of(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) display else null, dp)).also { screen.background = it }
+            case = PodCase(pod, ui.look.background, dp, Corners.of(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) display else null, dp)).also { screen.background = it }
         }
         closeDrawer()
         prefs.noticeFirstLaunch()
@@ -137,7 +138,7 @@ class HomeActivity : BaseActivity() {
         showWarning()
         if (hasPlayer()) sessions.refresh() else sessions.stop()
         showMusic()
-        podHome?.comeHome()
+        playerHome?.comeHome()
         if (prefs.needsTutorial) startActivity(Intent(this, TutorialActivity::class.java))
     }
 
@@ -159,7 +160,7 @@ class HomeActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         closeDrawer()
-        podHome?.comeHome()
+        playerHome?.comeHome()
     }
 
     @Deprecated("Replaced by a newer back API, but still called for apps that target Android 15")
@@ -198,11 +199,11 @@ class HomeActivity : BaseActivity() {
             val (opens, total) = usage.today(packages)
             runOnUiThread {
                 val today = getString(R.string.time_today, ui.duration(total))
-                if (ui.look.shades == null && podHome == null) {
+                if (ui.look.shades == null && playerHome == null) {
                     screenTime.text = today
                 } else {
                     // The cassette screen has the least room, so it leaves out the number of openings.
-                    val isShort = podHome == null && prefs.musicStyle == MusicStyle.CASSETTE
+                    val isShort = playerHome == null && prefs.musicStyle == MusicStyle.CASSETTE
                     todayText = if (isShort) ui.duration(total) else getString(R.string.time_and_opens, ui.duration(total), opens)
                     screenTime.text = todayText
                     screenTime.contentDescription = getString(R.string.time_and_opens_description, today, opens)
@@ -216,7 +217,7 @@ class HomeActivity : BaseActivity() {
     private fun render() {
         apps = installed?.map { it.copy(customName = prefs.customName(it.key)) } ?: return
         val favourites = favourites()
-        podHome?.let {
+        playerHome?.let {
             it.showApps(favourites)
             return renderList()
         }
@@ -255,7 +256,7 @@ class HomeActivity : BaseActivity() {
     // Home screen
 
     private fun buildHome(): View {
-        ui.look.pod?.let { return buildPod(it) }
+        if (ui.look.isPlayer) return buildPlayer()
         val clock: TextView = ui.style(TextClock(this), Ui.CLOCK).apply {
             format12Hour = "h:mm"
             format24Hour = "HH:mm"
@@ -315,24 +316,27 @@ class HomeActivity : BaseActivity() {
         }
     }
 
-    /** The iPod brings its own clock and battery, and its own places for today's use and for warnings. */
-    private fun buildPod(pod: Pod): View {
+    /** The iPod and the Walkman bring their own clock and battery, and their own places for today's use and for warnings. */
+    private fun buildPlayer(): View {
         screenTime = ui.text("")
         warning = ui.row("", Ui.BODY).apply { visibility = View.GONE }
-        val view = PodHome(
-            this, ui, pod, screenTime, warning,
-            PodActions(
-                open = ::open,
-                options = ::showFavouriteMenu,
-                openMusic = ::openMusic,
-                setUpMusic = { askForMusic(ui) },
-                openClock = { openSystemApp(Intent(AlarmClock.ACTION_SHOW_ALARMS)) },
-                openScreenTime = { startActivity(Intent(this, ScreenTimeActivity::class.java)) },
-                openSettings = ::openSettings,
-            ),
+        val actions = PlayerActions(
+            open = ::open,
+            options = ::showFavouriteMenu,
+            openAllApps = ::openDrawer,
+            openMusic = ::openMusic,
+            setUpMusic = { askForMusic(ui) },
+            openClock = { openSystemApp(Intent(AlarmClock.ACTION_SHOW_ALARMS)) },
+            openScreenTime = { startActivity(Intent(this, ScreenTimeActivity::class.java)) },
+            openSettings = ::openSettings,
         )
-        podHome = view
-        return SwipeLayout(this, onSwipeUp = ::openDrawer, onDoubleTap = ::lock, ignores = view::isOnWheel).apply {
+        val walkman = ui.look.walkman
+        val view = if (walkman != null) {
+            WalkmanHome(this, ui, walkman, screenTime, warning, actions).also { playerHome = it }
+        } else {
+            PodHome(this, ui, checkNotNull(ui.look.pod), screenTime, warning, actions).also { playerHome = it }
+        }
+        return SwipeLayout(this, onSwipeUp = ::openDrawer, onDoubleTap = ::lock, ignores = { x, y -> playerHome?.isInUse(x, y) == true }).apply {
             addView(view)
             setOnLongClickListener {
                 openSettings()
@@ -346,7 +350,7 @@ class HomeActivity : BaseActivity() {
 
     /** The player is always there in its two themes, unless it is turned off in settings. */
     private fun showMusic() {
-        podHome?.let { return it.refresh() }
+        playerHome?.let { return it.refresh() }
         val wanted = prefs.musicStyle.takeIf { hasPlayer() }
         if (ui.look.shades != null) spaceClock(isTight = wanted == MusicStyle.CASSETTE)
         if (player != null && player?.style != wanted) {
@@ -377,7 +381,7 @@ class HomeActivity : BaseActivity() {
     private fun spaceClock(isTight: Boolean) =
         clock.setPadding(0, ui.dp(if (isTight) 18 else 28), 0, ui.dp(if (isTight) 4 else 20))
 
-    private fun hasPlayer() = podHome != null || (ui.look.shades != null && prefs.showMusic)
+    private fun hasPlayer() = playerHome != null || (ui.look.shades != null && prefs.showMusic)
 
     private fun openMusic() {
         // Spotify is only a guess while nothing has played yet, so another music app does as well.
@@ -390,7 +394,7 @@ class HomeActivity : BaseActivity() {
      * last the picture on the player goes.
      */
     private fun makeRoom() {
-        podHome?.let { return it.showToday(todayText.takeIf { hasScreenTime }, screenTime.contentDescription) }
+        playerHome?.let { return it.showToday(todayText.takeIf { hasScreenTime }, screenTime.contentDescription) }
         screenTime.visibility = if (hasScreenTime) View.VISIBLE else View.GONE
         for (step in 0..3) {
             when (step) {
@@ -602,7 +606,7 @@ class HomeActivity : BaseActivity() {
         val charging = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         val percent = level * 100 / scale
         val text = getString(if (charging) R.string.battery_charging else R.string.battery, percent)
-        podHome?.let { return it.showBattery(percent, charging, text) }
+        playerHome?.let { return it.showBattery(percent, charging, text) }
         battery.text = text
     }
 
@@ -685,7 +689,7 @@ class HomeActivity : BaseActivity() {
     private fun openDrawer() {
         search.setText("")
         home.visibility = View.GONE
-        podCase?.isCovered = true
+        case?.isCovered = true
         drawer.visibility = View.VISIBLE
         search.requestFocus()
         search.post { keyboard().showSoftInput(search, 0) }
@@ -694,7 +698,7 @@ class HomeActivity : BaseActivity() {
     private fun closeDrawer() {
         keyboard().hideSoftInputFromWindow(search.windowToken, 0)
         drawer.visibility = View.GONE
-        podCase?.isCovered = false
+        case?.isCovered = false
         home.visibility = View.VISIBLE
     }
 

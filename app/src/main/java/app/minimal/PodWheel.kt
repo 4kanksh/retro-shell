@@ -27,9 +27,12 @@ class PodWheel(
     private val specks = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = grain(50) }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val word = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = if (pod.isClear) systemFont("Roboto-Regular.ttf", 700) else Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = when {
+            pod.body == null -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            else -> systemFont("Roboto-Regular.ttf", if (pod.hasLightWheel) 400 else 700)
+        }
         textAlign = Paint.Align.CENTER
-        letterSpacing = if (pod.isClear) 0f else 0.05f
+        letterSpacing = if (pod.body == null || pod.hasLightWheel) 0.05f else 0f
         color = pod.symbol
     }
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -155,9 +158,14 @@ class PodWheel(
             }
         }
         canvas.restore()
-        val radius = middle * if (pod.isClear) 0.34f else Wheel.BUTTON
+        val radius = middle * pod.button
         disc(canvas, middle, radius, unit, pod.buttonTop, pod.buttonBottom, bright = 0x26)
-        if (!pod.isClear) canvas.drawCircle(middle, middle, radius, specks)
+        if (pod.body == null) canvas.drawCircle(middle, middle, radius, specks)
+        if (pod.ring != 0) {
+            edge.strokeWidth = unit * 1.6f
+            edge.color = pod.ring
+            canvas.drawCircle(middle, middle, radius, edge)
+        }
         if (pressed == Wheel.Part.BUTTON) {
             paint.shader = null
             paint.color = 0x40000000
@@ -172,6 +180,11 @@ class PodWheel(
             middle + radius * 0.3f, middle - radius, middle - radius * 0.3f, middle + radius, top, bottom, Shader.TileMode.CLAMP,
         )
         canvas.drawCircle(middle, middle, radius, paint)
+        if (pod.hasLightWheel) {
+            edge.strokeWidth = unit * 1.1f
+            edge.color = 0x61000000
+            return canvas.drawCircle(middle, middle, radius, edge)
+        }
         edge.strokeWidth = unit * 1.6f
         edge.shader = LinearGradient(
             0f, middle - radius, 0f, middle + radius, (bright shl 24) or 0xFFFFFF, 0x59000000, Shader.TileMode.CLAMP,

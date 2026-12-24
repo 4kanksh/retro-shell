@@ -112,6 +112,7 @@ class MusicSessions(private val context: Context, private val onChange: () -> Un
             NowPlaying.Details(
                 album = metadata.getText(MediaMetadata.METADATA_KEY_ALBUM)?.toString().orEmpty().trim(),
                 number = metadata.getLong(MediaMetadata.METADATA_KEY_TRACK_NUMBER).toInt(),
+                count = metadata.getLong(MediaMetadata.METADATA_KEY_NUM_TRACKS).toInt(),
                 cover = listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON)
                     .firstNotNullOfOrNull(metadata::getBitmap),
             )
@@ -149,10 +150,10 @@ class MusicSessions(private val context: Context, private val onChange: () -> Un
 object NowPlaying {
     const val SPOTIFY = "com.spotify.music"
 
-    /** What only the iPod shows. Empty without notification access. */
-    class Details(val album: String = "", val number: Int = 0, val cover: Bitmap? = null) {
+    /** What only the iPod and the Walkman show. [count] is of the whole album. Empty without notification access. */
+    class Details(val album: String = "", val number: Int = 0, val cover: Bitmap? = null, val count: Int = 0) {
         /** The phone hands out a new copy of the same cover every time. */
-        fun isSame(other: Details) = album == other.album && number == other.number &&
+        fun isSame(other: Details) = album == other.album && number == other.number && count == other.count &&
             (cover === other.cover || (cover != null && other.cover != null && cover.sameAs(other.cover)))
     }
 

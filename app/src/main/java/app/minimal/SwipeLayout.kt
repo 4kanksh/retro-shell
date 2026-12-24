@@ -10,8 +10,8 @@ import kotlin.math.abs
 
 /**
  * Notices vertical swipes anywhere inside it, including those that start on a row. [canSwipeDown] is checked when the finger
- * lands, so scrolling a list back to its top doesn't turn into a swipe halfway through. A touch that starts where [ignores] is true is
- * never a swipe.
+ * lands, so scrolling a list back to its top doesn't turn into a swipe halfway through. A movement is
+ * no swipe while [ignores] is true for the place where it started.
  */
 @SuppressLint("ViewConstructor")
 class SwipeLayout(
@@ -33,7 +33,6 @@ class SwipeLayout(
     private var startY = 0f
     private var downAllowed = false
     private var handled = false
-    private var ignored = false
 
     /** A list asks for this as soon as it scrolls. Ignored, because a swipe on the list must still be noticed. */
     override fun requestDisallowInterceptTouchEvent(disallow: Boolean) = Unit
@@ -63,9 +62,8 @@ class SwipeLayout(
                 startY = event.y
                 downAllowed = canSwipeDown()
                 handled = false
-                ignored = ignores(startX, startY)
             }
-            MotionEvent.ACTION_MOVE -> if (!handled && !ignored) {
+            MotionEvent.ACTION_MOVE -> if (!handled && !ignores(startX, startY)) {
                 val dx = event.x - startX
                 val dy = event.y - startY
                 if (abs(dy) > distance && abs(dy) > abs(dx) * 1.5f) {

@@ -128,6 +128,9 @@
     <string name="pod_charcoal">Charcoal</string>
     <string name="pod_silver">Dimmed silver</string>
     <string name="pod_smoked">Transparent mod</string>
+    <string name="pod_grey">Transparent grey</string>
+    <string name="pod_red">Black and red</string>
+    <string name="pod_blue">Blue and white</string>
     <string name="pod_menu">MENU</string>
     <string name="pod_menu_description">Menu: switches between your apps and the music player</string>
     <string name="pod_button_description">Middle button: opens the highlighted app, or the music app</string>
@@ -163,11 +166,33 @@
     <string name="help_pause">Pause</string>
     <string name="help_pause_result">You wait a few seconds before the app opens. The wait grows each time you open it that day.</string>
     <string name="help_music">Music player</string>
-    <string name="help_music_result">Turn it on in settings. It works with Spotify and other music apps, in Cassette, Radio and iPod.</string>
+    <string name="help_music_result">Turn it on in settings. It works with Spotify and other music apps, in Cassette, Radio, iPod and Walkman.</string>
     <string name="help_wheel_result">Move through your apps, or change the volume in the music player.</string>
     <string name="help_button">Press the middle button</string>
     <string name="help_button_result">Open the highlighted app, or your music app.</string>
     <string name="help_menu_result">Switch between your apps and the music player.</string>
     <string name="tutorial_wheel">Turn the wheel</string>
     <string name="tutorial_menu">Press MENU</string>
+
+    <string name="theme_walkman">Walkman</string>
+    <string name="walkman_silver">Silver</string>
+    <string name="walkman_track">%1$d /%2$d</string>
+    <string name="walkman_setup_body">Shows the song and its cover here</string>
+    <string name="walkman_up">Up: the app above</string>
+    <string name="walkman_down">Down: the app below</string>
+    <string name="walkman_louder">Up: louder</string>
+    <string name="walkman_quieter">Down: quieter</string>
+    <string name="walkman_open">Middle button: opens the highlighted app</string>
+    <string name="walkman_back">Back: switches between your apps and the music player. Hold for all apps.</string>
+    <string name="walkman_option">Option: changes the highlighted app. Hold for settings.</string>
+    <string name="walkman_option_music">Option: opens the music app. Hold for settings.</string>
+    <string name="tips_walkman">In the Walkman theme</string>
+    <string name="walkman_tips_title">Your Walkman</string>
+    <string name="walkman_tips_arrows">Press up or down</string>
+    <string name="walkman_tips_arrows_result">Move through your apps, or change the volume in the music player. Left and right change the song.</string>
+    <string name="walkman_tips_middle_result">Open the highlighted app, or play and pause in the music player. Hold it to play or pause while you see your apps.</string>
+    <string name="walkman_tips_back">Press BACK</string>
+    <string name="walkman_tips_back_result">Switch between your apps and the music player. Hold it to see all your apps.</string>
+    <string name="walkman_tips_option">Press OPTION</string>
+    <string name="walkman_tips_option_result">Change the highlighted app, or open your music app. Hold it for settings.</string>
 </resources>

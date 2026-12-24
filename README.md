@@ -17,7 +17,7 @@ People spend an average of [3 hours and 46 minutes a day](https://backlinko.com/
 | **A pause before opening** | You choose which apps make you wait. It starts at 5 seconds and grows each time that day, up to 30 |
 | **"Why are you opening it?"** | You notice when it's just boredom or habit |
 | **Screen time** | See today's use on your home screen, and the last seven days app by app |
-| **Music on the home screen** | Pause or skip a song without opening the app, in three of the themes |
+| **Music on the home screen** | Pause or skip a song without opening the app, in four of the themes |
 | **No internet permission** | What the app knows about you stays on your phone |
 
 A short pause works: in a [six-week study](https://pmc.ncbi.nlm.nih.gov/articles/PMC9974409/) of another app that does this, people opened their distracting apps 57% less often.
@@ -40,9 +40,10 @@ A short pause works: in a [six-week study](https://pmc.ncbi.nlm.nih.gov/articles
 | **CRT** | Terminal on a curved old monitor | None | No |
 | **Cassette** | An old handheld game | Light sage, Light cream, Dark sage, Dark navy, Black, White | A cassette with the song written on it by hand, turning reels and built-in keys |
 | **Radio** | An old handheld game | The same six colours | A radio with jumping bars |
-| **iPod** | A small screen above a click wheel | Charcoal, Dimmed silver, Transparent mod | Album cover in dots, controlled with the wheel |
+| **iPod** | A small screen above a click wheel | Charcoal, Dimmed silver, Transparent mod, Transparent grey, Black and red, Blue and white | Album cover with screen lines, controlled with the wheel |
+| **Walkman** | An old music player with buttons | Silver, Black | Album cover with screen lines, controlled with the buttons |
 
-On the iPod, turn the wheel to move through your apps or change the volume. MENU switches between your apps and the music.
+On the iPod, turn the wheel to move through your apps or change the volume. MENU switches between your apps and the music. On the Walkman, up and down do the same as the wheel, and BACK switches.
 
 ## Two versions
 
@@ -79,4 +80,4 @@ With JDK 17 and the Android SDK:
 
 The fonts DotGothic16, Press Start 2P, Pixelify Sans and Nothing You Could Do are used under the SIL Open Font License, included in the app.
 
-iPod is a trademark of Apple Inc. This project isn't affiliated with Apple, Spotify, Google or Meta.
+iPod is a trademark of Apple Inc. Sony and Walkman are trademarks of Sony Group Corporation. This project isn't affiliated with Apple, Sony, Spotify, Google or Meta.

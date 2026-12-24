@@ -62,6 +62,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KNOWS_POD, false)
         set(value) = store.edit().putBoolean(KNOWS_POD, value).apply()
 
+    /** True once the page about the buttons of the Walkman has been shown. */
+    var knowsWalkman: Boolean
+        get() = store.getBoolean(KNOWS_WALKMAN, false)
+        set(value) = store.edit().putBoolean(KNOWS_WALKMAN, value).apply()
+
     /** Call before anything is saved. Someone who already used the app before the tutorial existed doesn't get it. */
     fun noticeFirstLaunch() {
         if (!store.contains(TUTORIAL)) needsTutorial = store.all.isEmpty()
@@ -85,6 +90,7 @@ class Prefs(context: Context) {
         const val USAGE = "uses_screen_time"
         const val TUTORIAL = "needs_tutorial"
         const val KNOWS_POD = "knows_pod"
+        const val KNOWS_WALKMAN = "knows_walkman"
         const val NAME = "name/"
     }
 }

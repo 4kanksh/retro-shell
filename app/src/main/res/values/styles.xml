@@ -21,6 +21,41 @@
         <item name="android:statusBarColor">@color/pod_blue</item>
     </style>
 
+    <style name="PodGrey" parent="Pod">
+        <item name="android:windowBackground">@color/pod_grey</item>
+        <item name="android:colorBackground">@color/pod_grey</item>
+        <item name="android:colorAccent">#ECECEC</item>
+        <item name="android:statusBarColor">@color/pod_grey</item>
+    </style>
+
+    <style name="PodRed" parent="Pod">
+        <item name="android:windowBackground">@color/pod_red</item>
+        <item name="android:colorBackground">@color/pod_red</item>
+        <item name="android:colorAccent">#FF3B47</item>
+        <item name="android:statusBarColor">@color/pod_red</item>
+    </style>
+
+    <style name="PodRain" parent="Pod">
+        <item name="android:windowBackground">@color/pod_rain</item>
+        <item name="android:colorBackground">@color/pod_rain</item>
+        <item name="android:colorAccent">#F2F7FF</item>
+        <item name="android:statusBarColor">@color/pod_rain</item>
+    </style>
+
+    <style name="WalkmanSilver" parent="Pod">
+        <item name="android:windowBackground">@color/walkman_silver</item>
+        <item name="android:colorBackground">@color/walkman_silver</item>
+        <item name="android:colorAccent">#EEEFF4</item>
+        <item name="android:statusBarColor">@color/walkman_silver</item>
+    </style>
+
+    <style name="WalkmanBlack" parent="Pod">
+        <item name="android:windowBackground">@color/walkman_black</item>
+        <item name="android:colorBackground">@color/walkman_black</item>
+        <item name="android:colorAccent">#EFF0F3</item>
+        <item name="android:statusBarColor">@color/walkman_black</item>
+    </style>
+
     <style name="Terminal" parent="Dark">
         <item name="android:colorAccent">#1FE07A</item>
     </style>

@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -26,17 +28,6 @@ import android.widget.TextClock
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-/** What the home screen does for the iPod. */
-class PodActions(
-    val open: (AppEntry) -> Unit,
-    val options: (AppEntry) -> Unit,
-    val openMusic: () -> Unit,
-    val setUpMusic: () -> Unit,
-    val openClock: () -> Unit,
-    val openScreenTime: () -> Unit,
-    val openSettings: () -> Unit,
-)
-
 /**
  * The home screen of the iPod: a screen with either the favourite apps or the song, and the click wheel below it.
  * Everything is sized in units of a phone that is 432 wide, and grows or shrinks together.
@@ -48,13 +39,14 @@ class PodHome(
     private val pod: Pod,
     private val today: TextView,
     private val warning: TextView,
-    private val actions: PodActions,
-) : FrameLayout(context) {
+    private val actions: PlayerActions,
+) : FrameLayout(context), PlayerHome {
     private val audio = context.getSystemService(AudioManager::class.java)
     private var unit = 0f
+    private val isTerminal = pod.display == Pod.Display.TERMINAL
+    private val isRain = pod.display == Pod.Display.RAIN
 
-    /** The view that fills the whole phone screen. Its padding keeps this one clear of the camera and the bar at the bottom. */
-    var frame: View? = null
+    override var frame: View? = null
     private var arranged: List<Int> = emptyList()
 
     /** Texts with their size, and views with what to do once the unit is known. */
@@ -71,7 +63,7 @@ class PodHome(
     }
     private val battery = BatteryIcon(context)
     private val rows = ui.column()
-    private val strip = line("", 18, pod.quiet).apply {
+    private val strip = line("", 18, if (isRain) pod.accent else pod.quiet).apply {
         gravity = Gravity.CENTER_VERTICAL
         setOnClickListener { showMusic(true) }
     }
@@ -79,10 +71,11 @@ class PodHome(
 
     private val cover = Cover(context)
     private val title = line("", 24).apply {
+        if (isRain) setTextColor(pod.accent)
         isSingleLine = false
         maxLines = 2
     }
-    private val artist = line("", 18, pod.quiet)
+    private val artist = line("", 18, if (isRain) pod.accent else pod.quiet)
     private val album = line("", 24)
     private val track = line("", 18, pod.quiet)
     private val source = line("", 24)
@@ -93,7 +86,7 @@ class PodHome(
     private val progress = Progress(context)
     private val leftLabel = line("", 20)
     private val rightLabel = line("", 20)
-    private val musicScreen = ui.column()
+    private val musicScreen = FrameLayout(context)
 
     /** Takes the place of the player until the phone may tell which song is playing. */
     private val setupScreen = ui.column()
@@ -158,21 +151,8 @@ class PodHome(
         }
         listOf(warning, strip).forEach { fix(it, height = 46) }
 
-        fun block(top: TextView, bottom: TextView) = ui.column(top, bottom).apply { sizes += { setPadding(0, 0, 0, px(8)) } }
-        listOf(block(album, track), block(source, state)).forEach { extras.addView(ui.column(rule(space = 8), it)) }
-        val details = ui.column(block(title, artist), extras)
-        val summary = LinearLayout(context).apply {
-            addView(cover, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-            addView(details, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        }
-        val labels = LinearLayout(context).apply {
-            addView(leftLabel, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(rightLabel)
-        }
+        addMusic()
         musicScreen.apply {
-            addView(summary, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(progress)
-            addView(labels)
             isClickable = true
             setOnClickListener { actions.openMusic() }
             setOnLongClickListener {
@@ -211,16 +191,9 @@ class PodHome(
             setupRow.setPadding(px(12), 0, px(12), 0)
             setupRow.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, Arrow(ui.look.foreground, maxOf(1, px(2))), null)
         }
-        fix(progress, height = 9)
-        sizes += {
-            musicScreen.setPadding(px(12), px(20), px(12), px(28))
-            details.setPadding(px(14), 0, 0, 0)
-            labels.setPadding(0, px(10), 0, 0)
-        }
-
         screen.apply {
             addView(bar)
-            addView(rule())
+            addView(rule().apply { if (isTerminal) setBackgroundColor(ui.look.foreground) })
             addView(
                 FrameLayout(context).apply {
                     addView(appsScreen)
@@ -236,6 +209,33 @@ class PodHome(
         showMusic(false)
     }
 
+    /** The cover on the left with the texts beside it, and the time below them. */
+    private fun addMusic() {
+        fun block(top: TextView, bottom: TextView) = ui.column(top, bottom).apply { sizes += { setPadding(0, 0, 0, px(8)) } }
+        listOf(block(album, track), block(source, state)).forEach { extras.addView(ui.column(rule(space = 8), it)) }
+        val details = ui.column(block(title, artist), extras)
+        val summary = LinearLayout(context).apply {
+            addView(cover, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+            addView(details, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        }
+        val labels = LinearLayout(context).apply {
+            addView(leftLabel, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(rightLabel)
+        }
+        val player = ui.column().apply {
+            addView(summary, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(progress)
+            addView(labels)
+        }
+        musicScreen.addView(player, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        fix(progress, height = if (isTerminal) 14 else 9)
+        sizes += {
+            player.setPadding(px(12), px(20), px(12), px(28))
+            details.setPadding(px(14), 0, 0, 0)
+            labels.setPadding(0, px(10), 0, 0)
+        }
+    }
+
     // Sizes
 
     private fun px(units: Int) = (units * unit).roundToInt()
@@ -247,7 +247,7 @@ class PodHome(
 
     /** A thin line across the screen. */
     private fun rule(space: Int = 0) = View(context).apply {
-        setBackgroundColor(pod.quiet)
+        setBackgroundColor(if (isRain) (pod.quiet and 0xFFFFFF) or (0x80 shl 24) else pod.quiet)
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, maxOf(1, ui.dp(1)))
         sizes += { (layoutParams as LinearLayout.LayoutParams).bottomMargin = px(space) }
     }
@@ -265,9 +265,9 @@ class PodHome(
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val width = MeasureSpec.getSize(widthSpec)
         val height = MeasureSpec.getSize(heightSpec)
-        // The circuit board fills the whole phone screen, so what lies on top of it is measured there too.
-        val above = if (pod.isClear) frame?.paddingTop ?: 0 else 0
-        val below = if (pod.isClear) frame?.paddingBottom ?: 0 else 0
+        // Most cases fill the whole phone screen, so what lies on top of them is measured there too.
+        val above = if (pod.body != null) frame?.paddingTop ?: 0 else 0
+        val below = if (pod.body != null) frame?.paddingBottom ?: 0 else 0
         val room = listOf(width, height, above, below)
         val wanted = minOf(width / WIDTH, (height + above + below) / HEIGHT)
         // The padding comes after the first measuring, so this can happen twice.
@@ -283,57 +283,58 @@ class PodHome(
         texts.forEach { (view, size) -> resize(view, size) }
         sizes.forEach { it() }
         sizeRows()
-        val bezel = px(9)
-        val edge = 0xFF050506.toInt()
+        val bezel = px(PodPlan.BEZEL)
         val rounded = GradientDrawable().apply {
-            setColor(if (pod.isClear) edge else ui.look.background)
-            setStroke(bezel, edge)
+            setColor(if (pod.body != null) pod.frame else ui.look.background)
+            setStroke(bezel, pod.frame)
             cornerRadius = px(10).toFloat()
         }
-        // The blue screen has square corners inside its round frame.
-        screen.background = if (pod.isClear) {
-            LayerDrawable(arrayOf(rounded, ColorDrawable(ui.look.background))).apply { setLayerInset(1, bezel, bezel, bezel, bezel) }
-        } else {
+        // The screen has square corners inside its round frame.
+        screen.background = if (pod.body == null) {
             rounded
-        }
-        screen.setPadding(bezel, bezel, bezel, bezel)
-        val wheelSize = px(if (pod.isClear) CircuitBoard.WHEEL else 340)
-        val full = height + above + below
-        // In the middle of the black glass, or else what is left over goes above, between and below, so that a longer phone
-        // doesn't leave one large gap.
-        val free = full - px(SCREEN) - wheelSize
-        val wanted = if (pod.isClear) {
-            (px(CircuitBoard.GLASS_TOP) + full - px(CircuitBoard.GLASS_ABOVE_BOTTOM) - px(SCREEN)) / 2
         } else {
-            free * 14 / 100
-        }
-        // Only its black frame may be next to the camera.
-        val top = maxOf(if (above > 0) -bezel else 0, wanted - above)
-        screen.layoutParams = LayoutParams(px(384), px(SCREEN), Gravity.CENTER_HORIZONTAL).apply { topMargin = top }
-        wheel.layoutParams = LayoutParams(wheelSize, wheelSize, Gravity.CENTER_HORIZONTAL).apply {
-            topMargin = if (pod.isClear) {
-                height + below - px(CircuitBoard.WHEEL_ABOVE_BOTTOM) - wheelSize / 2
-            } else {
-                top + px(SCREEN) + (free - top) * 55 / 100
+            val line = GradientDrawable().apply {
+                setStroke(maxOf(1, px(1)), pod.bevel)
+                cornerRadius = px(7).toFloat()
+            }
+            val inside = if (isRain) RainDrawable(unit) else ColorDrawable(ui.look.background)
+            LayerDrawable(arrayOf(rounded, line, inside)).apply {
+                setLayerInset(1, px(3), px(3), px(3), px(3))
+                setLayerInset(2, bezel, bezel, bezel, bezel)
             }
         }
+        screen.setPadding(bezel, bezel, bezel, bezel)
+        val top: Int
+        val wheelTop: Int
+        val wheelSize = px(pod.body?.wheel ?: 340)
+        if (pod.body == null) {
+            // What is left over goes above, between and below, so that a longer phone doesn't leave one large gap.
+            val free = height - px(PodPlan.SCREEN) - wheelSize
+            top = free * 14 / 100
+            wheelTop = top + px(PodPlan.SCREEN) + (free - top) * 55 / 100
+        } else {
+            val plan = PodPlan(pod.body, (height + above + below) / unit, above / unit)
+            top = (plan.screenTop * unit).roundToInt() - above
+            wheelTop = (plan.wheelMiddle * unit).roundToInt() - wheelSize / 2 - above
+            (frame?.background as? PodCase)?.arrange(above / unit)
+        }
+        screen.layoutParams = LayoutParams(px(384), px(PodPlan.SCREEN), Gravity.CENTER_HORIZONTAL).apply { topMargin = top }
+        wheel.layoutParams = LayoutParams(wheelSize, wheelSize, Gravity.CENTER_HORIZONTAL).apply { topMargin = wheelTop }
         fitToday()
     }
 
-    /** True where the wheel is, so that turning it isn't taken for a swipe. */
-    fun isOnWheel(x: Float, y: Float) = wheel.covers(x - wheel.left, y - wheel.top)
+    override fun isInUse(x: Float, y: Float) = wheel.covers(x - wheel.left, y - wheel.top)
 
     // Title bar
 
-    fun showBattery(percent: Int, isCharging: Boolean, description: String) {
+    override fun showBattery(percent: Int, isCharging: Boolean, description: String) {
         battery.percent = percent
         battery.isCharging = isCharging
         battery.contentDescription = description
         battery.invalidate()
     }
 
-    /** Null hides it. */
-    fun showToday(value: CharSequence?, description: CharSequence? = null) {
+    override fun showToday(value: CharSequence?, description: CharSequence?) {
         hasToday = value != null
         fullToday = value ?: ""
         today.contentDescription = description
@@ -365,8 +366,7 @@ class PodHome(
 
     // The two screens
 
-    /** Call when the user comes home: with music on, the player is what they most likely want. */
-    fun comeHome() {
+    override fun comeHome() {
         select(0)
         showMusic(NowPlaying.current().isPlaying)
     }
@@ -379,7 +379,7 @@ class PodHome(
         refresh()
     }
 
-    fun showApps(new: List<AppEntry>) {
+    override fun showApps(new: List<AppEntry>) {
         apps = new
         rows.removeAllViews()
         new.forEachIndexed { index, app ->
@@ -439,11 +439,7 @@ class PodHome(
 
     private fun turn(steps: Int) {
         if (isMusic) {
-            // Do not disturb can refuse this.
-            attempt {
-                val direction = if (steps > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
-                repeat(kotlin.math.abs(steps)) { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0) }
-            }
+            audio.changeVolume(steps)
             showsVolume = true
             removeCallbacks(hideVolume)
             postDelayed(hideVolume, 1500)
@@ -470,7 +466,7 @@ class PodHome(
 
     // The song
 
-    fun refresh() {
+    override fun refresh() {
         val music = NowPlaying.current()
         val song = music.track
         shown = song
@@ -519,7 +515,7 @@ class PodHome(
         if (isMusic) {
             val length = music.track?.length ?: 0
             if (showsVolume) {
-                val share = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                val share = audio.volume()
                 progress.share = share
                 leftLabel.text = context.getString(R.string.pod_volume)
                 rightLabel.text = context.getString(R.string.battery, (share * 100).roundToInt())
@@ -534,13 +530,14 @@ class PodHome(
         if (music.isPlaying) postDelayed(tick, 1000)
     }
 
-    /** The song's cover in three tones of dots, or a note if there is none. */
+    /** The song's cover in the theme's colours with lines across it, or a note if there is none. */
     private inner class Cover(context: Context) : View(context) {
         private val paint = Paint().apply { isFilterBitmap = false }
         private val line = Paint().apply { color = pod.quiet }
         private val place = Rect()
+        private val tones = pod.cover ?: intArrayOf(ui.look.background, pod.quiet, ui.look.foreground)
         private var source: Bitmap? = null
-        private var dots: Bitmap? = null
+        private var drawn: Bitmap? = null
 
         init {
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -549,41 +546,32 @@ class PodHome(
         fun show(new: Bitmap?) {
             if (new === source) return
             source = new
-            dots = new?.let { runCatching { draw(it) }.getOrNull() }
+            redraw()
+        }
+
+        /** The first cover can come before the size of the screen is known. */
+        override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) = redraw()
+
+        private fun redraw() {
+            drawn = if (width == 0) null else source?.let { runCatching { linedCover(it, size(), tones, maxOf(2, px(2))) }.getOrNull() }
             invalidate()
         }
 
-        private fun draw(picture: Bitmap): Bitmap {
-            val side = minOf(picture.width, picture.height)
-            val square = Bitmap.createBitmap(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side)
-            // In halves, because one large step would skip most of the picture.
-            var small = square.copy(Bitmap.Config.ARGB_8888, false)
-            while (small.width > DOTS * 2) small = Bitmap.createScaledBitmap(small, small.width / 2, small.width / 2, true)
-            small = Bitmap.createScaledBitmap(small, DOTS, DOTS, true)
-            val pixels = IntArray(DOTS * DOTS)
-            small.getPixels(pixels, 0, DOTS, 0, 0, DOTS, DOTS)
-            val light = IntArray(pixels.size) {
-                val colour = pixels[it]
-                ((colour shr 16 and 0xFF) * 30 + (colour shr 8 and 0xFF) * 59 + (colour and 0xFF) * 11) / 100
-            }
-            val tones = intArrayOf(ui.look.background, pod.quiet, ui.look.foreground)
-            val drawn = Dither.tones(light, DOTS).map { tones[it] }.toIntArray()
-            return Bitmap.createBitmap(drawn, DOTS, DOTS, Bitmap.Config.ARGB_8888)
-        }
-
-        /** Every dot has the same number of pixels, and the frame is around them. */
+        /** The picture is as large as its place, so that all lines are equally thick. The frame is around it. */
         override fun onMeasure(width: Int, height: Int) {
-            val side = maxOf(1, px(172) / DOTS) * DOTS + 2 * frame()
+            val side = size() + 2 * frame()
             setMeasuredDimension(side, side)
         }
+
+        private fun size() = maxOf(1, px(172))
 
         private fun frame() = maxOf(1, ui.dp(1))
 
         override fun onDraw(canvas: Canvas) {
             val frame = frame()
-            canvas.drawColor(pod.quiet)
+            canvas.drawColor(if (isRain) ui.look.foreground else pod.cover?.get(1) ?: pod.quiet)
             place.set(frame, frame, width - frame, height - frame)
-            val picture = dots
+            val picture = drawn
             if (picture != null) return canvas.drawBitmap(picture, null, place, paint)
             canvas.save()
             canvas.clipRect(place)
@@ -623,6 +611,7 @@ class PodHome(
 
     private inner class Progress(context: Context) : View(context) {
         private val paint = Paint()
+        private val bracket = Rect()
         var share = 0f
             set(value) {
                 if (field == value) return
@@ -634,10 +623,31 @@ class PodHome(
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
 
+        override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+            if (isRain) paint.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), 0xFF8FF0FF.toInt(), pod.progress, Shader.TileMode.CLAMP)
+        }
+
         override fun onDraw(canvas: Canvas) {
-            canvas.drawColor(pod.dim)
+            if (isTerminal) return drawBlocks(canvas)
+            canvas.drawColor(if (isRain) 0x30FFFFFF else pod.dim)
             paint.color = pod.progress
             canvas.drawRect(0f, 0f, width * share, height.toFloat(), paint)
+        }
+
+        /** Blocks for what has played and dashes for the rest, between brackets. */
+        private fun drawBlocks(canvas: Canvas) {
+            val letters = Paint(leftLabel.paint).apply { color = ui.look.foreground }
+            letters.getTextBounds("[", 0, 1, bracket)
+            val base = height / 2f - bracket.exactCenterY()
+            canvas.drawText("[", 0f, base, letters)
+            canvas.drawText("]", width - letters.measureText("]"), base, letters)
+            val filled = (share * BLOCKS).roundToInt()
+            for (i in 0 until BLOCKS) {
+                val left = (14 + i * 10.5f) * unit
+                val half = if (i < filled) px(12) / 2f else maxOf(1, px(2)) / 2f
+                paint.color = if (i < filled) pod.progress else pod.quiet
+                canvas.drawRect(left, height / 2f - half, left + 7 * unit, height / 2f + half, paint)
+            }
         }
     }
 
@@ -651,7 +661,7 @@ class PodHome(
 
         override fun onDraw(canvas: Canvas) {
             val thick = maxOf(1, px(2)).toFloat()
-            paint.color = if (isCharging) ui.look.foreground else pod.quiet
+            paint.color = if (isCharging || isTerminal || isRain) ui.look.foreground else pod.quiet
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = thick
             canvas.drawRect(thick / 2, thick / 2, width - thick / 2, height - thick / 2, paint)
@@ -680,7 +690,6 @@ class PodHome(
 
         /** The least height that has room for everything. */
         const val HEIGHT = 850f
-        private const val SCREEN = 428
-        private const val DOTS = 86
+        private const val BLOCKS = 30
     }
 }

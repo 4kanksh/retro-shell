@@ -30,6 +30,7 @@ import kotlin.math.roundToInt
  * The themes. Only pure black and pure white are used, except in Terminal and CRT,
  * which glow green like an old monitor, and in Cassette and Radio, which have the few shades of an old handheld game.
  * iPod has the case and the wheel of an old music player around a dark screen. Each entry with a [pod] is one of its cases.
+ * Walkman is another such player, with buttons instead of a wheel. Each entry with a [walkman] is one of its two models.
  * Cassette and Radio look the same apart from the music player, so each entry with [shades] is a colour that both of them offer.
  */
 enum class Look(
@@ -41,6 +42,7 @@ enum class Look(
     val textScale: Float,
     val shades: Shades? = null,
     val pod: Pod? = null,
+    val walkman: Walkman? = null,
 ) {
     DARK("dark", R.string.theme_dark, R.style.Dark, Color.BLACK, Color.WHITE, 1.35f),
     SPACE("space", R.string.theme_space, R.style.Dark, Color.BLACK, Color.WHITE, 1.35f),
@@ -76,34 +78,85 @@ enum class Look(
     POD_CHARCOAL(
         "pod_charcoal", R.string.pod_charcoal, R.style.Pod, Color.BLACK, 0xFFC5C8D0.toInt(), 1f,
         pod = Pod(
-            top = 0xFF323235.toInt(), bottom = 0xFF1C1C1E.toInt(), isClear = false,
+            colours = intArrayOf(0xFF323235.toInt(), 0xFF1C1C1E.toInt()),
             wheelTop = 0xFF0F0F10.toInt(), wheelBottom = 0xFF080809.toInt(), symbol = 0xFFBDBDBA.toInt(),
             buttonTop = 0xFF3A3A3D.toInt(), buttonBottom = 0xFF29292C.toInt(),
             quiet = 0xFF868A96.toInt(), dim = 0xFF232A36.toInt(), progress = 0xFF4F6F9F.toInt(),
+            sides = 0x8C000000.toInt(),
         ),
     ),
     POD_SILVER(
         "pod_silver", R.string.pod_silver, R.style.Pod, Color.BLACK, 0xFFC6C2B4.toInt(), 1f,
         pod = Pod(
-            top = 0xFF77787B.toInt(), bottom = 0xFF4A4B4D.toInt(), isClear = false,
+            colours = intArrayOf(0xFF77787B.toInt(), 0xFF4A4B4D.toInt()),
             wheelTop = 0xFFB9B5A6.toInt(), wheelBottom = 0xFFA19D8F.toInt(), symbol = 0xFF4B4941.toInt(),
             buttonTop = 0xFF5C5D60.toInt(), buttonBottom = 0xFF434446.toInt(),
             quiet = 0xFF8B887D.toInt(), dim = 0xFF2A2925.toInt(), progress = 0xFF8B887D.toInt(),
+            sides = 0x8C000000.toInt(),
         ),
     ),
     /** Its screen glows blue, like a real one with a blue theme. */
     POD_SMOKED(
         "pod_smoked", R.string.pod_smoked, R.style.PodBlue, 0xFF07182B.toInt(), 0xFF97CFFF.toInt(), 1f,
         pod = Pod(
-            top = 0xFF1C2321.toInt(), bottom = 0xFF111615.toInt(), isClear = true,
+            colours = intArrayOf(0xFF1C2321.toInt(), 0xFF111615.toInt()),
             wheelTop = 0xFF131314.toInt(), wheelBottom = 0xFF070708.toInt(), symbol = 0xFFB9B9B6.toInt(),
             buttonTop = 0xFF57585A.toInt(), buttonBottom = 0xFF333436.toInt(),
             quiet = 0xFF5B9BD5.toInt(), dim = 0xFF12365C.toInt(), progress = 0xFF6DB4FF.toInt(),
+            body = Pod.Body.CLEAR, button = 0.34f,
         ),
+    ),
+    /** The same case in shades of grey. */
+    POD_GREY(
+        "pod_grey", R.string.pod_grey, R.style.PodGrey, 0xFF050505.toInt(), 0xFFECECEC.toInt(), 1f,
+        pod = Pod(
+            colours = intArrayOf(0xFF9B9B9B.toInt(), 0xFFA9A9A9.toInt()),
+            wheelTop = 0xFF282828.toInt(), wheelBottom = 0xFF222222.toInt(), symbol = Color.WHITE,
+            buttonTop = 0xFF272727.toInt(), buttonBottom = 0xFF232323.toInt(),
+            quiet = 0xFF9C9C9C.toInt(), dim = 0xFF2C2C2C.toInt(), progress = 0xFFD4D4D4.toInt(),
+            body = Pod.Body.CLEAR, isGrey = true, bevel = 0xFF8A8A8A.toInt(), button = 0.36f, ring = 0xFF101010.toInt(),
+        ),
+    ),
+    /** Black, with red text like in an old terminal. */
+    POD_RED(
+        "pod_red", R.string.pod_red, R.style.PodRed, 0xFF12153A.toInt(), 0xFFFF3B47.toInt(), 1f,
+        pod = Pod(
+            colours = intArrayOf(0xFF080B10.toInt(), 0xFF0C1116.toInt()),
+            wheelTop = 0xFF454952.toInt(), wheelBottom = 0xFF2E323B.toInt(), symbol = 0xFFF4F4F4.toInt(),
+            buttonTop = 0xFF0E1318.toInt(), buttonBottom = 0xFF141A20.toInt(),
+            quiet = 0xFFDC3040.toInt(), dim = 0xFF401238.toInt(), progress = 0xFFFF3B47.toInt(),
+            body = Pod.Body.SOLID,
+            display = Pod.Display.TERMINAL, cover = intArrayOf(0xFF12153A.toInt(), 0xFFA02238.toInt(), 0xFFFF5A60.toInt()),
+        ),
+    ),
+    /** Blue metal with a white wheel. It rains on its screen. */
+    POD_BLUE(
+        "pod_blue", R.string.pod_blue, R.style.PodRain, 0xFF0D2A5A.toInt(), 0xFFF2F7FF.toInt(), 1f,
+        pod = Pod(
+            colours = intArrayOf(0xFF134C8A.toInt(), 0xFF0F4D92.toInt(), 0xFF1B66B2.toInt(), 0xFF2479C8.toInt()),
+            wheelTop = 0xFFDEDAD0.toInt(), wheelBottom = 0xFFD8D5CA.toInt(), symbol = 0xFF96948C.toInt(),
+            buttonTop = 0xFF1C5CB4.toInt(), buttonBottom = 0xFF2163BA.toInt(),
+            quiet = 0xFFA9CDF2.toInt(), dim = 0xAA2F86DC.toInt(), progress = 0xFF2FB4E0.toInt(),
+            body = Pod.Body.SOLID, rims = listOf(Pod.Rim(1f, 1.4f, 0x4796CDFF)), sides = 0x8C03143C.toInt(),
+            frame = 0xFF04091C.toInt(), button = 0.36f, hasLightWheel = true,
+            display = Pod.Display.RAIN, cover = intArrayOf(0xFF0A1838.toInt(), 0xFF4F8FD8.toInt(), 0xFFEAF5FF.toInt()),
+            accent = 0xFFFF6257.toInt(),
+        ),
+    ),
+    WALKMAN_SILVER(
+        "walkman_silver", R.string.walkman_silver, R.style.WalkmanSilver, 0xFF0D0D13.toInt(), 0xFFEEEFF4.toInt(), 0.9f,
+        walkman = Walkman.SILVER,
+    ),
+    WALKMAN_BLACK(
+        "walkman_black", R.string.colour_black, R.style.WalkmanBlack, 0xFF1D1D22.toInt(), 0xFFEFF0F3.toInt(), 0.9f,
+        walkman = Walkman.BLACK,
     );
 
     /** White on black: empty, with stars or with snow. The theme menu shows these three as one. */
     val isNight get() = this == DARK || this == SPACE || this == SNOW
+
+    /** The home screen is an old music player. */
+    val isPlayer get() = pod != null || walkman != null
 }
 
 /** The colours of Cassette and Radio besides the background and the text. [accent] is for filled labels. */
@@ -117,9 +170,16 @@ class MenuItem(val label: String, val enabled: Boolean = true, val action: () ->
 /** Builds every piece of the interface, so that one font and two colours are used throughout. */
 class Ui(private val activity: Activity, val look: Look, private val isSettings: Boolean = false) {
     private val isHandheld = look.shades != null
-    private val font = activity.resources.getFont(
-        if (look.pod != null) R.font.pixelify_sans else if (isHandheld) R.font.press_start_2p else R.font.dotgothic16,
-    )
+
+    /** The Walkman has the plain letters of its time, so they are smooth. Everything else has letters made of dots. */
+    private val isSmooth = look.walkman != null
+    private val font = if (isSmooth) {
+        Pen.FONT
+    } else {
+        activity.resources.getFont(
+            if (look.pod != null) R.font.pixelify_sans else if (isHandheld) R.font.press_start_2p else R.font.dotgothic16,
+        )
+    }
     val isTerminal = look == Look.TERMINAL || look == Look.CRT
 
     /** The home screen and the app list are bent like the glass of an old monitor. */
@@ -157,12 +217,14 @@ class Ui(private val activity: Activity, val look: Look, private val isSettings:
         setPadding(dp(10), dp(6), dp(10), dp(6))
     }
 
-    private fun pixels(size: Int): Float = AppLogic.snapToPixelGrid(
-        TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_SP, size * look.textScale, activity.resources.displayMetrics,
-        ) * if (isHandheld && !isNarrow(size)) 0.68f else 1f, // The letters of Press Start 2P are twice as wide.
-        dots = if (isNarrow(size)) 11 else if (isHandheld) 8 else 16,
-    )
+    private fun pixels(size: Int): Float {
+        val wanted = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size * look.textScale, activity.resources.displayMetrics)
+        if (isSmooth) return wanted
+        return AppLogic.snapToPixelGrid(
+            wanted * if (isHandheld && !isNarrow(size)) 0.68f else 1f, // The letters of Press Start 2P are twice as wide.
+            dots = if (isNarrow(size)) 11 else if (isHandheld) 8 else 16,
+        )
+    }
 
     /** The largest sharp text size at which a clock with five characters is at most [width] pixels wide. */
     fun clockSize(width: Float): Float = if (isHandheld) (width / 5 / 8).toInt() * 8f else (width / 2.5f / 16).toInt() * 16f
@@ -180,7 +242,7 @@ class Ui(private val activity: Activity, val look: Look, private val isSettings:
         if (isTerminal) {
             // The glow needs soft edges.
             setShadowLayer(dp(6).toFloat(), 0f, 0f, look.foreground)
-        } else {
+        } else if (!isSmooth) {
             paintFlags = paintFlags and Paint.ANTI_ALIAS_FLAG.inv()
         }
     }

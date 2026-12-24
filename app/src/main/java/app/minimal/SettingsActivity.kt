@@ -87,8 +87,8 @@ class SettingsActivity : BaseActivity() {
                 prefs.showScreenTime = !prefs.showScreenTime
             }
         }
-        // On the iPod the player is one of the two screens, so it is always there.
-        if (ui.look.pod != null && needsMusicAccess()) {
+        // On the iPod and the Walkman the player is one of the two screens, so it is always there.
+        if (ui.look.isPlayer && needsMusicAccess()) {
             rows.addView(ui.button(getString(R.string.music_widget, getString(R.string.music_not_set_up))) { askForMusic(ui) })
         }
         if (ui.look.shades != null) {
@@ -115,8 +115,8 @@ class SettingsActivity : BaseActivity() {
         if (prefs.showMusic) explainMusic()
     }
 
-    /** After a new theme: the iPod explains its wheel the first time, the others what their player needs. */
-    private fun explainLook() = if (ui.look.pod == null) explainMusic() else startActivity(Intent(this, PodTipsActivity::class.java))
+    /** After a new theme: the iPod and the Walkman explain their buttons the first time, the others what their player needs. */
+    private fun explainLook() = if (ui.look.isPlayer) startActivity(Intent(this, PlayerTipsActivity::class.java)) else explainMusic()
 
     /** Says what the player still needs, if anything. */
     private fun explainMusic() {
@@ -161,13 +161,14 @@ class SettingsActivity : BaseActivity() {
         if (turnOn && !ControlService.isAllowed(this)) askForControl()
     }
 
-    /** Night, Cassette, Radio and iPod ask a second question. */
+    /** Night, Cassette, Radio, iPod and Walkman ask a second question. */
     private fun chooseTheme() = ui.menu(
         getString(R.string.theme_title),
         listOf(MenuItem(getString(R.string.theme_night)) { chooseNight() }) +
-            Look.entries.filter { !it.isNight && it.shades == null && it.pod == null }.map(::lookItem) +
+            Look.entries.filter { !it.isNight && it.shades == null && !it.isPlayer }.map(::lookItem) +
             MusicStyle.entries.map { style -> MenuItem(getString(style.label)) { chooseColour(style) } } +
-            MenuItem(getString(R.string.theme_pod)) { choosePod() },
+            MenuItem(getString(R.string.theme_pod)) { choosePlayer(R.string.theme_pod) { it.pod != null } } +
+            MenuItem(getString(R.string.theme_walkman)) { choosePlayer(R.string.theme_walkman) { it.walkman != null } },
     )
 
     private fun chooseNight() = ui.menu(getString(R.string.theme_night), Look.entries.filter { it.isNight }.map(::lookItem))
@@ -197,14 +198,14 @@ class SettingsActivity : BaseActivity() {
         },
     )
 
-    /** The second question for the iPod. Nothing changes until a case is chosen. */
-    private fun choosePod() = ui.menu(
-        getString(R.string.theme_pod),
-        Look.entries.filter { it.pod != null }.map { look ->
+    /** The second question for the iPod and the Walkman. Nothing changes until a case is chosen. */
+    private fun choosePlayer(title: Int, belongs: (Look) -> Boolean) = ui.menu(
+        getString(title),
+        Look.entries.filter(belongs).map { look ->
             MenuItem(getString(look.label)) {
                 if (look == ui.look) return@MenuItem
                 prefs.look = look
-                explainAfterRestart = !prefs.knowsPod
+                explainAfterRestart = if (look.walkman != null) !prefs.knowsWalkman else !prefs.knowsPod
                 recreate()
             }
         },
@@ -214,6 +215,7 @@ class SettingsActivity : BaseActivity() {
         val name = getString(ui.look.label)
         if (ui.look.isNight) return getString(R.string.theme_with_colour, getString(R.string.theme_night), name)
         if (ui.look.pod != null) return getString(R.string.theme_with_colour, getString(R.string.theme_pod), name)
+        if (ui.look.walkman != null) return getString(R.string.theme_with_colour, getString(R.string.theme_walkman), name)
         return if (ui.look.shades == null) name else getString(R.string.theme_with_colour, getString(prefs.musicStyle.label), name)
     }
 

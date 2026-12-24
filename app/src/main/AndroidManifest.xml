@@ -70,7 +70,7 @@
             android:screenOrientation="portrait" />
 
         <activity
-            android:name=".PodTipsActivity"
+            android:name=".PlayerTipsActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:screenOrientation="portrait" />

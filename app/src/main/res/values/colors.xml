@@ -7,4 +7,9 @@
     <color name="navy">#1E2740</color>
     <color name="sky">#6B9DF0</color>
     <color name="pod_blue">#07182B</color>
+    <color name="pod_grey">#050505</color>
+    <color name="pod_red">#12153A</color>
+    <color name="pod_rain">#0D2A5A</color>
+    <color name="walkman_silver">#0D0D13</color>
+    <color name="walkman_black">#1D1D22</color>
 </resources>
