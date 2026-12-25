@@ -82,7 +82,7 @@ enum class Look(
             wheelTop = 0xFF0F0F10.toInt(), wheelBottom = 0xFF080809.toInt(), symbol = 0xFFBDBDBA.toInt(),
             buttonTop = 0xFF3A3A3D.toInt(), buttonBottom = 0xFF29292C.toInt(),
             quiet = 0xFF868A96.toInt(), dim = 0xFF232A36.toInt(), progress = 0xFF4F6F9F.toInt(),
-            sides = 0x8C000000.toInt(),
+            sides = 0x8C000000.toInt(), hasRealCovers = true,
         ),
     ),
     POD_SILVER(

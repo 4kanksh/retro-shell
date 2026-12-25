@@ -5,8 +5,13 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import android.media.AudioManager
+import android.os.SystemClock
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -67,7 +72,7 @@ class WalkmanHome(
             true
         }
     }
-    private val keys = WalkmanKeys(context, walkman, ::press, ::hold)
+    private val keys = WalkmanKeys(context, walkman, ::press, ::hold, ::drawCase)
 
     private var apps: List<AppEntry> = emptyList()
     private var selected = 0
@@ -166,6 +171,15 @@ class WalkmanHome(
     }
 
     override fun isInUse(x: Float, y: Float) = keys.isHeld
+
+    /** The case again, as it is behind the buttons. */
+    private fun drawCase(canvas: Canvas) {
+        val case = (frame?.background as? WalkmanCase)?.takeIf { !it.isCovered } ?: return
+        canvas.save()
+        canvas.translate(-keys.left.toFloat(), -(keys.top + above).toFloat())
+        case.draw(canvas)
+        canvas.restore()
+    }
 
     // The line at the top
 
@@ -338,7 +352,7 @@ class WalkmanHome(
 
     private fun drawCover() {
         val size = px(art.picture.width)
-        cover = if (size == 0) null else source?.let { runCatching { linedCover(it, size, walkman.cover, maxOf(2, px(2f))) }.getOrNull() }
+        cover = if (size == 0) null else source?.let { runCatching { linedCover(it, size, null, maxOf(2, px(2f))) }.getOrNull() }
         invalidate()
     }
 
@@ -414,23 +428,35 @@ class WalkmanHome(
     }
 }
 
-/** The buttons of the Walkman. They are drawn on the case, so this only adds the mark on the one that is pressed. */
+/** The buttons of the Walkman. They are drawn on the case, so this only draws the one that is pressed, a little lower. */
 @SuppressLint("ViewConstructor")
 class WalkmanKeys(
     context: Context,
     private val walkman: Walkman,
     private val onPress: (Walkman.Key) -> Unit,
     private val onHold: (Walkman.Key) -> Boolean,
+    private val drawCase: (Canvas) -> Unit,
 ) : FrameLayout(context) {
-    private val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (walkman.isSilver) 0x3D0A1012 else 0x21FFFFFF }
+    private val shade = Paint(Paint.ANTI_ALIAS_FLAG)
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var startX = 0f
     private var startY = 0f
     private var pressed: Walkman.Key? = null
         set(value) {
+            if (value != null) {
+                sunk = value
+                pressedAt = SystemClock.uptimeMillis()
+            } else if (field != null) {
+                releasedAt = SystemClock.uptimeMillis()
+            }
             field = value
             invalidate()
         }
+
+    /** The button that was pressed last. It may still be coming up. */
+    private var sunk: Walkman.Key? = null
+    private var pressedAt = 0L
+    private var releasedAt = 0L
 
     /** The press has already been used up by holding the button. */
     var isHeld = false
@@ -536,11 +562,101 @@ class WalkmanKeys(
     }
 
     override fun onDraw(canvas: Canvas) {
-        val place = walkman.place(pressed ?: return)
-        canvas.drawCircle(place.x * unit(), (place.y - walkman.glass.bottom) * unit(), place.radius * unit(), mark)
+        val key = sunk ?: return
+        val now = SystemClock.uptimeMillis()
+        val down = soft((now - pressedAt) / DOWN)
+        // A short tap goes all the way down as well.
+        val up = if (pressed != null) 0f else soft((now - maxOf(releasedAt, pressedAt + STAY)) / UP)
+        if (up == 1f) {
+            sunk = null
+            return
+        }
+        canvas.save()
+        canvas.scale(unit(), unit())
+        canvas.translate(0f, -walkman.glass.bottom)
+        val depth = down * (1 - up)
+        when (key) {
+            Walkman.Key.MIDDLE, Walkman.Key.BACK, Walkman.Key.OPTION -> drawCap(canvas, walkman.cap(key), depth)
+            Walkman.Key.UP -> drawRing(canvas, 0f, -1f, depth)
+            Walkman.Key.DOWN -> drawRing(canvas, 0f, 1f, depth)
+            Walkman.Key.LEFT -> drawRing(canvas, -1f, 0f, depth)
+            Walkman.Key.RIGHT -> drawRing(canvas, 1f, 0f, depth)
+        }
+        canvas.restore()
+        if (down < 1f || pressed == null) postInvalidateOnAnimation()
     }
+
+    /** The round button, slightly smaller and lower, with the shadow of the edge around it. */
+    private fun drawCap(canvas: Canvas, cap: Round, depth: Float) {
+        canvas.clipPath(circle(cap))
+        moved(canvas, 0f, 0.8f * depth, 1 - 0.014f * depth, cap)
+        shade.shader = RadialGradient(
+            cap.x, cap.y + cap.radius * 0.03f, cap.radius, intArrayOf(dark(depth * flat), dark(depth * flat), dark(depth * (flat + edge))),
+            floatArrayOf(0f, 0.9f, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(cap.x, cap.y, cap.radius, shade)
+    }
+
+    /** The ring goes down on the side of the arrow. [x] and [y] say which side that is. */
+    private fun drawRing(canvas: Canvas, x: Float, y: Float, depth: Float) {
+        val ring = walkman.cap(Walkman.Key.UP)
+        val radius = ring.radius
+        canvas.clipPath(circle(ring))
+        for ((key, gap) in listOf(Walkman.Key.MIDDLE to 5f, Walkman.Key.BACK to 11.2f, Walkman.Key.OPTION to 11.2f)) {
+            val cap = walkman.cap(key)
+            canvas.clipOutPath(circle(Round(cap.x, cap.y, cap.radius + if (walkman.isSilver || key == Walkman.Key.MIDDLE) gap else 3.6f)))
+        }
+        canvas.save()
+        // Only the arrow and the edge behind it move.
+        val from = radius * 0.6f
+        canvas.clipRect(
+            ring.x + if (x > 0) from else -radius, ring.y + if (y > 0) from else -radius,
+            ring.x + if (x < 0) -from else radius, ring.y + if (y < 0) -from else radius,
+        )
+        moved(canvas, -0.6f * x * depth, -0.6f * y * depth, 1f, ring)
+        canvas.restore()
+        shade.shader = LinearGradient(
+            ring.x + x * radius * 0.05f, ring.y + y * radius * 0.05f, ring.x + x * radius * 0.9f, ring.y + y * radius * 0.9f,
+            intArrayOf(dark(0f), dark(depth * flat * 0.16f), dark(depth * flat * 0.84f), dark(depth * flat)),
+            floatArrayOf(0f, 0.25f, 0.75f, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(ring.x, ring.y, radius, shade)
+        val outer = radius + 8
+        shade.shader = RadialGradient(
+            ring.x - x * 8, ring.y - y * 8, outer, intArrayOf(dark(0f), dark(0f), dark(depth * edge)),
+            floatArrayOf(0f, 1 - 4.8f / outer, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(ring.x, ring.y, radius, shade)
+    }
+
+    /** Draws the case with this place moved and scaled. */
+    private fun moved(canvas: Canvas, x: Float, y: Float, scale: Float, place: Round) {
+        canvas.save()
+        canvas.translate(x, y)
+        canvas.scale(scale, scale, place.x, place.y)
+        // Back from units to the pixels of this view.
+        canvas.translate(0f, walkman.glass.bottom)
+        canvas.scale(1 / unit(), 1 / unit())
+        drawCase(canvas)
+        canvas.restore()
+    }
+
+    private val flat = if (walkman.isSilver) 0.06f else 0.10f
+    private val edge = if (walkman.isSilver) 0.16f else 0.22f
+
+    private fun dark(share: Float) = (share * 255).roundToInt() shl 24
+
+    private fun circle(place: Round) = Path().apply { addCircle(place.x, place.y, place.radius, Path.Direction.CW) }
+
+    /** From 0 to 1, slowly at both ends. */
+    private fun soft(share: Float) = share.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 
     private companion object {
         const val REPEAT = 130L
+
+        /** Milliseconds for going down, before coming up, and for coming up. */
+        const val DOWN = 60f
+        const val STAY = 100L
+        const val UP = 130f
     }
 }

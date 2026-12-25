@@ -589,13 +589,13 @@ class WalkmanScreen(private val walkman: Walkman, private val bright: Int, priva
     private val quiet = walkman.quiet
     private val screen = walkman.screen
 
-    /** Where the cover goes. The silver one shows it as wide as the screen, without its lowest part. */
+    /** Where the cover goes. On the silver one it has a thin border, and the same space above and below it. */
     val picture = if (walkman.isSilver) {
-        Area(screen.left, y(198f), screen.right, y(198f) + screen.width)
+        val down = (y(198f) + y(570f)) / 2
+        Area(screen.middle - 126, down - 126, screen.middle + 126, down + 126)
     } else {
         Area(x(384f) - 80, y(342f) - 80, x(384f) + 80, y(342f) + 80)
     }
-    private val window = if (walkman.isSilver) Area(screen.left, picture.top, screen.right, y(570f)) else picture
 
     /** The line above the song at the bottom of the app screen, with a note before the song. */
     fun strip(pen: Pen) = pen.run {
@@ -631,12 +631,16 @@ class WalkmanScreen(private val walkman: Walkman, private val bright: Int, priva
 
     fun music(pen: Pen, song: WalkmanSong, cover: Bitmap?) {
         if (cover != null) {
-            pen.within(window) { pen.picture(cover, picture) }
+            pen.picture(cover, picture)
         } else {
-            val size = window.height * 0.4f
+            val size = picture.height * 0.4f
             pen.ink(walkman.pick)
-            pen.box(window.left, window.top, window.width, window.height)
-            pen.note(window.middle - size / 2, (window.top + window.bottom) / 2 - size / 2, size, quiet)
+            pen.box(picture.left, picture.top, picture.width, picture.height)
+            pen.note(picture.middle - size / 2, (picture.top + picture.bottom) / 2 - size / 2, size, quiet)
+        }
+        if (walkman.isSilver) {
+            pen.edge(BORDER, quiet)
+            pen.frame(picture.left - BORDER / 2, picture.top - BORDER / 2, picture.width + BORDER, picture.height + BORDER)
         }
         if (walkman.isSilver) pen.silver(song) else pen.black(song)
     }
@@ -739,11 +743,12 @@ class WalkmanScreen(private val walkman: Walkman, private val bright: Int, priva
     private companion object {
         const val GREY = 0xFF8B8C94.toInt()
         const val DARK = 0xFF74757D.toInt()
+        const val BORDER = 1.4f
     }
 }
 
-/** The song's cover in three colours with lines across it. [size] and [band], the thickness of the lines, are in pixels. */
-fun linedCover(picture: Bitmap, size: Int, tones: IntArray, band: Int): Bitmap {
+/** The song's cover with lines across it, in three colours or in its own if [tones] is null. [size] and [band], the thickness of the lines, are in pixels. */
+fun linedCover(picture: Bitmap, size: Int, tones: IntArray?, band: Int): Bitmap {
     val side = minOf(picture.width, picture.height)
     val square = Bitmap.createBitmap(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side)
     // In halves, because one large step would skip most of the picture.
@@ -752,6 +757,7 @@ fun linedCover(picture: Bitmap, size: Int, tones: IntArray, band: Int): Bitmap {
     small = Bitmap.createScaledBitmap(small, size, size, true)
     val pixels = IntArray(size * size)
     small.getPixels(pixels, 0, size, 0, 0, size, size)
+    if (tones == null) return Bitmap.createBitmap(ScreenLines.draw(pixels, size, band), size, size, Bitmap.Config.ARGB_8888)
     val light = IntArray(pixels.size) {
         val colour = pixels[it]
         ((colour shr 16 and 0xFF) * 30 + (colour shr 8 and 0xFF) * 59 + (colour and 0xFF) * 11) / 100

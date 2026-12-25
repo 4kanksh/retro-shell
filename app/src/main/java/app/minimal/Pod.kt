@@ -37,6 +37,8 @@ class Pod(
     val display: Display = Display.PLAIN,
     /** The dark, middle and light colour of the cover, if they aren't the colours of the screen. */
     val cover: IntArray? = null,
+    /** Covers keep their own colours, like on the real one. */
+    val hasRealCovers: Boolean = false,
     /** The song and its artist, where they stand out. */
     val accent: Int = 0,
 ) {
@@ -140,7 +142,7 @@ object Wheel {
     private const val STEP = 22f
 }
 
-/** Draws an album cover in the colours of a theme, with thin dark lines across it like on an old television. */
+/** Draws an album cover in the colours of a theme or in its own, with thin dark lines across it like on an old television. */
 object ScreenLines {
     /**
      * [light] goes from 0 to 255, row by row. [tones] are the dark, middle and light colour, and every [band] rows have one line.
@@ -177,6 +179,12 @@ object ScreenLines {
         val to = if (value < 0.5f) tones[1] else tones[2]
         val share = if (value < 0.5f) value * 2 else value * 2 - 1
         return parts { part(from, it) + (part(to, it) - part(from, it)) * share }
+    }
+
+    /** The same lines over the picture's own [colours]. They are lighter, because these colours are already less even. */
+    fun draw(colours: IntArray, width: Int, band: Int): IntArray {
+        val brightRows = maxOf(1, band * 3 / 5)
+        return IntArray(colours.size) { shade(colours[it], if (it / width % band < brightRows) 1.08f else 0.62f) }
     }
 
     private fun shade(colour: Int, by: Float) = parts { part(colour, it) * by }

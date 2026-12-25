@@ -64,6 +64,15 @@ class PodTest {
     }
 
     @Test
+    fun `a cover in its own colours has the same lines`() {
+        val rows = ScreenLines.draw(IntArray(5) { 0xFF6432C8.toInt() }, 1, 5)
+        assertEquals(listOf(0xFF6C36D8.toInt(), 0xFF3E1F7C.toInt()), listOf(rows[2], rows[3]))
+        assertEquals(rows[0], rows[2])
+        assertEquals(rows[3], rows[4])
+        assertEquals(0, ScreenLines.draw(IntArray(0), 1, 5).size)
+    }
+
+    @Test
     fun `a dark cover uses all colours and an even one stays even`() {
         assertEquals(0xFFD8D8D8.toInt(), ScreenLines.draw(IntArray(61) { it }, 61, tones, 2).last())
         assertTrue(ScreenLines.draw(IntArray(16), 16, tones, 2).all { it == 0xFF000000.toInt() })

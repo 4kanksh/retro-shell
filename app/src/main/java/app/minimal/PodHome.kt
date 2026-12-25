@@ -530,12 +530,12 @@ class PodHome(
         if (music.isPlaying) postDelayed(tick, 1000)
     }
 
-    /** The song's cover in the theme's colours with lines across it, or a note if there is none. */
+    /** The song's cover with lines across it, or a note if there is none. */
     private inner class Cover(context: Context) : View(context) {
         private val paint = Paint().apply { isFilterBitmap = false }
         private val line = Paint().apply { color = pod.quiet }
         private val place = Rect()
-        private val tones = pod.cover ?: intArrayOf(ui.look.background, pod.quiet, ui.look.foreground)
+        private val tones = if (pod.hasRealCovers) null else pod.cover ?: intArrayOf(ui.look.background, pod.quiet, ui.look.foreground)
         private var source: Bitmap? = null
         private var drawn: Bitmap? = null
 

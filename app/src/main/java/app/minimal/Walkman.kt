@@ -31,8 +31,6 @@ enum class Walkman(
     val quiet: Int,
     val pick: Int,
     val rule: Int,
-    /** The dark, middle and light colour of the cover. */
-    val cover: IntArray,
     val rowText: Float,
     val stripText: Float,
     val stripHeight: Float,
@@ -43,14 +41,12 @@ enum class Walkman(
     SILVER(
         true, 307.5f, 0.794f, 306f, 0.757f, floatArrayOf(57f, 17f, 1357f, 1023.85f),
         quiet = 0xFFC3C5CE.toInt(), pick = 0xFF343A52.toInt(), rule = 0xFF3A3C4A.toInt(),
-        cover = intArrayOf(0xFF08080A.toInt(), 0xFF7D7D7C.toInt(), 0xFFE2E1DE.toInt()),
         rowText = 22f, stripText = 15.5f, stripHeight = 34f, todayText = 15f, clockText = 16.5f, clockFormat = "hh:mma",
     ),
     BLACK(
         false, 388f, 0.619f, 387f, 0.608f,
         floatArrayOf(18f, 0f, 70f, 49f, 767f, 540f, 830f, 585f, 851f, 599f, 1234f, 863f, 1271f, 892f, 1350f, 960f),
         quiet = 0xFFC9CAD0.toInt(), pick = 0xFF41434F.toInt(), rule = 0xFF3D3E46.toInt(),
-        cover = intArrayOf(0xFF15120B.toInt(), 0xFF85764A.toInt(), 0xFFCDBF8D.toInt()),
         rowText = 20.5f, stripText = 14.5f, stripHeight = 32f, todayText = 14f, clockText = 14.5f, clockFormat = "h:mma",
     );
 
@@ -100,7 +96,15 @@ enum class Walkman(
         }
     }
 
-    /** The middle of a button, and how large the mark is while it is pressed. */
+    /** The part of a round button that sinks when it is pressed. It is inside the dark line around it. */
+    fun cap(key: Key): Round = when (key) {
+        Key.MIDDLE -> Round(middle.x, middle.y, if (isSilver) 64.8f else 54.4f)
+        Key.BACK -> Round(back.x, back.y, if (isSilver) 36.8f else 38.8f)
+        Key.OPTION -> Round(option.x, option.y, if (isSilver) 36.8f else 38.8f)
+        else -> Round(middle.x, middle.y, if (isSilver) 146.4f else 119.2f)
+    }
+
+    /** The middle of a button, and how large it is for a screen reader. */
     fun place(key: Key): Round = when (key) {
         Key.UP -> Round(middle.x, middle.y - arrow, 24f)
         Key.DOWN -> Round(middle.x, middle.y + arrow, 24f)
