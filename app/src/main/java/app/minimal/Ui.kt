@@ -121,11 +121,11 @@ enum class Look(
     POD_RED(
         "pod_red", R.string.pod_red, R.style.PodRed, 0xFF12153A.toInt(), 0xFFFF3B47.toInt(), 1f,
         pod = Pod(
-            colours = intArrayOf(0xFF080B10.toInt(), 0xFF0C1116.toInt()),
+            colours = intArrayOf(0xFF20252C.toInt(), 0xFF11151A.toInt()),
             wheelTop = 0xFF454952.toInt(), wheelBottom = 0xFF2E323B.toInt(), symbol = 0xFFF4F4F4.toInt(),
-            buttonTop = 0xFF0E1318.toInt(), buttonBottom = 0xFF141A20.toInt(),
+            buttonTop = 0xFF171C22.toInt(), buttonBottom = 0xFF11161B.toInt(),
             quiet = 0xFFDC3040.toInt(), dim = 0xFF401238.toInt(), progress = 0xFFFF3B47.toInt(),
-            body = Pod.Body.SOLID,
+            body = Pod.Body.SOLID, hasGrain = true, rims = listOf(Pod.Rim(1f, 1.4f, 0x24FFFFFF)), sides = 0x8C000000.toInt(),
             display = Pod.Display.TERMINAL, cover = intArrayOf(0xFF12153A.toInt(), 0xFFA02238.toInt(), 0xFFFF5A60.toInt()),
         ),
     ),

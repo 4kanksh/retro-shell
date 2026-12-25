@@ -20,6 +20,8 @@ class Pod(
     val progress: Int,
     /** Null for the cases with a larger wheel, which leave the bars of the phone alone. */
     val body: Body? = null,
+    /** Fine specks on the case and the middle button, like on metal. */
+    val hasGrain: Boolean = body == null,
     /** The board behind clear plastic is in shades of grey. */
     val isGrey: Boolean = false,
     /** Lines around the edge of the case, and a shade along its left and right side. */

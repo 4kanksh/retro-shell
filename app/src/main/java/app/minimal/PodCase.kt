@@ -140,7 +140,7 @@ class PodCase(private val pod: Pod, screen: Int, private val dp: Float, private 
         if (board != null) return canvas.drawBitmap(board, 0f, 0f, null)
         canvas.drawRect(bounds, metal)
         if (pod.isClear) return
-        if (pod.body == null) canvas.drawRect(bounds, specks)
+        if (pod.hasGrain) canvas.drawRect(bounds, specks)
         if (pod.sides != 0) canvas.drawRect(bounds, shade)
         for ((path, rim) in outlines) {
             edge.strokeWidth = rim.thick

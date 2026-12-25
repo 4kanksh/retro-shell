@@ -160,7 +160,7 @@ class PodWheel(
         canvas.restore()
         val radius = middle * pod.button
         disc(canvas, middle, radius, unit, pod.buttonTop, pod.buttonBottom, bright = 0x26)
-        if (pod.body == null) canvas.drawCircle(middle, middle, radius, specks)
+        if (pod.hasGrain) canvas.drawCircle(middle, middle, radius, specks)
         if (pod.ring != 0) {
             edge.strokeWidth = unit * 1.6f
             edge.color = pod.ring
