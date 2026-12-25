@@ -24,7 +24,7 @@ class PodWheel(
     private val onPress: (Wheel.Part) -> Unit,
 ) : FrameLayout(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val specks = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = grain(50) }
+    private val specks = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = grain(pod.buttonGrain) }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val word = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = when {

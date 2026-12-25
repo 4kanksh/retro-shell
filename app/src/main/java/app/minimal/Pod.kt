@@ -22,6 +22,8 @@ class Pod(
     val body: Body? = null,
     /** Fine specks on the case and the middle button, like on metal. */
     val hasGrain: Boolean = body == null,
+    /** How strong the specks on the middle button are. */
+    val buttonGrain: Int = 50,
     /** The board behind clear plastic is in shades of grey. */
     val isGrey: Boolean = false,
     /** Lines around the edge of the case, and a shade along its left and right side. */

@@ -747,16 +747,20 @@ class WalkmanScreen(private val walkman: Walkman, private val bright: Int, priva
     }
 }
 
-/** The song's cover with lines across it, in three colours or in its own if [tones] is null. [size] and [band], the thickness of the lines, are in pixels. */
-fun linedCover(picture: Bitmap, size: Int, tones: IntArray?, band: Int): Bitmap {
+/** The middle of the song's cover as a square of [size] pixels. */
+fun squareCover(picture: Bitmap, size: Int): Bitmap {
     val side = minOf(picture.width, picture.height)
     val square = Bitmap.createBitmap(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side)
     // In halves, because one large step would skip most of the picture.
     var small = square.copy(Bitmap.Config.ARGB_8888, false)
     while (small.width > size * 2) small = Bitmap.createScaledBitmap(small, small.width / 2, small.width / 2, true)
-    small = Bitmap.createScaledBitmap(small, size, size, true)
+    return Bitmap.createScaledBitmap(small, size, size, true)
+}
+
+/** The song's cover with lines across it, in three colours or in its own if [tones] is null. [size] and [band], the thickness of the lines, are in pixels. */
+fun linedCover(picture: Bitmap, size: Int, tones: IntArray?, band: Int): Bitmap {
     val pixels = IntArray(size * size)
-    small.getPixels(pixels, 0, size, 0, 0, size, size)
+    squareCover(picture, size).getPixels(pixels, 0, size, 0, 0, size, size)
     if (tones == null) return Bitmap.createBitmap(ScreenLines.draw(pixels, size, band), size, size, Bitmap.Config.ARGB_8888)
     val light = IntArray(pixels.size) {
         val colour = pixels[it]

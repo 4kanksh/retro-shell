@@ -70,7 +70,7 @@ A short pause works: in a [six-week study](https://pmc.ncbi.nlm.nih.gov/articles
 | **Cassette** | An old handheld game | Light sage, Light cream, Dark sage, Dark navy, Black, White | A cassette with the song written on it by hand, turning reels and built-in keys |
 | **Radio** | An old handheld game | The same six colours | A radio with jumping bars |
 | **iPod** | A small screen above a click wheel | Charcoal, Dimmed silver, Transparent mod, Transparent grey, Black and red, Blue and white | Album cover with screen lines, controlled with the wheel |
-| **Walkman** | An old music player with buttons | Silver, Black | Album cover with screen lines, controlled with the buttons |
+| **Walkman** | An old music player with buttons | Silver, Black | Album cover in full colour, controlled with the buttons |
 
 On the iPod, turn the wheel to move through your apps or change the volume. MENU switches between your apps and the music. On the Walkman, up and down do the same as the wheel, and BACK switches.
 

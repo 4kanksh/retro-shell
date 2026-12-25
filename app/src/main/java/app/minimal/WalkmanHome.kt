@@ -352,7 +352,7 @@ class WalkmanHome(
 
     private fun drawCover() {
         val size = px(art.picture.width)
-        cover = if (size == 0) null else source?.let { runCatching { linedCover(it, size, null, maxOf(2, px(2f))) }.getOrNull() }
+        cover = if (size == 0) null else source?.let { runCatching { squareCover(it, size) }.getOrNull() }
         invalidate()
     }
 
