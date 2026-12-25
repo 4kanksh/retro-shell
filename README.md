@@ -74,34 +74,22 @@ A short pause works: in a [six-week study](https://pmc.ncbi.nlm.nih.gov/articles
 
 On the iPod, turn the wheel to move through your apps or change the volume. MENU switches between your apps and the music. On the Walkman, up and down do the same as the wheel, and BACK switches.
 
-## Two versions
+## What it asks for
 
-| | Retro Shell | Retro Shell Plus |
-|---|---|---|
-| Everything above | Yes | Yes |
-| Block YouTube Shorts and Instagram Reels | No | Yes |
-| Double-tap the home screen to lock your phone | No | Yes |
-| Choose how long to use an app, and pause when time is up | No | Yes |
-| Accessibility permission | **Never asked** | Needed for these three extras |
+| Permission | Why |
+|---|---|
+| Default home app | Pressing Home opens Retro Shell |
+| Usage access (optional) | Screen time |
+| Notification access (optional) | The song, cover and music buttons. It doesn't read your notifications |
 
-**Start with Retro Shell.** Choose Plus only if you want the extras and are comfortable with the accessibility permission. It lets an app see your screen and act for you. Plus uses it only for these extras, and stores and sends nothing. Even so, banking and UPI apps may refuse to work while it's on, and Google Play Protect may warn about the app or block the install. Blocking Reels hasn't been tested with Instagram yet.
-
-**What they ask for**
-
-| Permission | Why | Version |
-|---|---|---|
-| Default home app | Pressing Home opens Retro Shell | Both |
-| Usage access (optional) | Screen time | Both |
-| Notification access (optional) | The song, cover and music buttons. It doesn't read your notifications | Both |
-| Accessibility (optional) | The three extras | Plus only |
+It never asks for the accessibility permission.
 
 ## Build it yourself
 
 With JDK 17 and the Android SDK:
 
 ```
-./gradlew assembleRelease   # Retro Shell
-./gradlew assemblePlus      # Retro Shell Plus
+./gradlew assembleRelease
 ./gradlew testDebugUnitTest
 ```
 

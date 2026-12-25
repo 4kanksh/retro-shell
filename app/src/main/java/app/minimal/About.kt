@@ -24,7 +24,7 @@ class AboutActivity : BaseActivity() {
                 setLineSpacing(ui.dp(4).toFloat(), 1f)
             }
         }
-        // Retro Shell Plus has the same number with a word behind it.
+        // Without the word that test versions have behind the number.
         val version = BuildConfig.VERSION_NAME.substringBefore('-')
         val builtBy = credit(getString(R.string.about_built_by, version)).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) }
         val github = credit(getString(R.string.about_github)).apply {

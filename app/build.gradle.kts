@@ -26,13 +26,6 @@ android {
         getByName("release") {
             signingConfig = signingConfigs.getByName("debug")
         }
-        // Retro Shell Plus, with the features that need the accessibility permission: blocking, double-tap to lock and session
-        // lengths. The others leave them out, because banking apps object to that permission. src/plus adds the service.
-        create("plus") {
-            initWith(getByName("release"))
-            versionNameSuffix = "-plus"
-            buildConfigField("boolean", "HAS_CONTROLS", "true")
-        }
         // For sending to other people as a file. Play Protect blocks files that declare an accessibility service, so this
         // build has none: no blocking, double-tap lock or session lengths. src/share/AndroidManifest.xml removes it.
         create("share") {
@@ -55,7 +48,7 @@ android {
 androidComponents {
     // Test builds are an app of their own, next to a released one.
     onVariants { variant ->
-        if (variant.buildType != "release" && variant.buildType != "plus") variant.applicationId.set("app.minimal.dev")
+        if (variant.buildType != "release") variant.applicationId.set("app.minimal.dev")
     }
 }
 

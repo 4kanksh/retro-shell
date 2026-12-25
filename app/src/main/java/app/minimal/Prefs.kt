@@ -32,7 +32,7 @@ class Prefs(context: Context) {
         get() = store.getBoolean(SCREEN_TIME, true)
         set(value) = store.edit().putBoolean(SCREEN_TIME, value).apply()
 
-    /** Features that need the accessibility permission and that the user turned on. Only Retro Shell Plus has them. */
+    /** Features that need the accessibility permission and that the user turned on. No version has them at the moment. */
     var controls: Set<Control>
         get() = store.getStringSet(CONTROLS, null).orEmpty()
             .mapNotNull { id -> Control.entries.find { BuildConfig.HAS_CONTROLS && it.id == id } }.toSet()

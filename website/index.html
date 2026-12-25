@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Retro Shell: a retro home screen for Android</title>
 <meta name="description" content="A retro-themed, distraction-free home screen for Android that makes a smartphone feel like a simple phone.">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -142,42 +143,23 @@
 
 <section id="download">
   <div class="wrap">
-    <h2>Two versions to choose from</h2>
-    <p>Start with Retro Shell. Choose Plus only if you want its three extras and are comfortable with the accessibility permission.</p>
-    <div class="versions">
-      <div class="version first">
-        <h3>Retro Shell</h3>
-        <ul>
-          <li>Everything on this page</li>
-          <li>Never asks for the accessibility permission</li>
-        </ul>
-        <a class="button main" href="downloads/retro-shell-1.6.1.apk" download>Download Retro Shell</a>
-      </div>
-      <div class="version">
-        <h3>Retro Shell Plus</h3>
-        <ul>
-          <li>Everything in Retro Shell</li>
-          <li>Blocks YouTube Shorts and Instagram Reels</li>
-          <li>Locks your phone when you double-tap the home screen</li>
-          <li>Lets you choose how long to use an app, and pauses when time is up</li>
-        </ul>
-        <a class="button" href="downloads/retro-shell-plus-1.6.1.apk" download>Download Plus</a>
-      </div>
+    <h2>Download Retro Shell</h2>
+    <p>Version 1.6.1, for Android 10 or newer. You can also get it from the <a href="https://github.com/4kanksh/retro-shell/releases/latest">releases page on GitHub</a>.</p>
+    <div class="actions">
+      <a class="button main" href="downloads/retro-shell-1.6.1.apk" download>Download for Android</a>
     </div>
-    <p class="note">You can also get both files from the <a href="https://github.com/4kanksh/retro-shell/releases/latest">releases page on GitHub</a>. Installing one version replaces the other.</p>
-    <p class="note"><strong>About the accessibility permission:</strong> it lets an app see your screen and act for you. Plus uses it only for its extras, and stores and sends nothing. Even so, banking and UPI apps may refuse to work while it’s on, and Google Play Protect may warn about the app or block the install. Blocking Reels hasn’t been tested with Instagram yet.</p>
-    <h3 class="sub">What they ask for</h3>
+    <h3 class="sub">What it asks for</h3>
     <div class="scroll" tabindex="0" role="region" aria-label="Permissions">
       <table>
-        <thead><tr><th scope="col">Permission</th><th scope="col">Why</th><th scope="col">Version</th></tr></thead>
+        <thead><tr><th scope="col">Permission</th><th scope="col">Why</th></tr></thead>
         <tbody>
-          <tr><td>Default home app</td><td>Pressing Home opens Retro Shell</td><td>Both</td></tr>
-          <tr><td>Usage access (optional)</td><td>Screen time</td><td>Both</td></tr>
-          <tr><td>Notification access (optional)</td><td>The song, cover and music buttons. It doesn’t read your notifications</td><td>Both</td></tr>
-          <tr><td>Accessibility (optional)</td><td>The three extras</td><td>Plus only</td></tr>
+          <tr><td>Default home app</td><td>Pressing Home opens Retro Shell</td></tr>
+          <tr><td>Usage access (optional)</td><td>Screen time</td></tr>
+          <tr><td>Notification access (optional)</td><td>The song, cover and music buttons. It doesn’t read your notifications</td></tr>
         </tbody>
       </table>
     </div>
+    <p class="note">It never asks for the accessibility permission.</p>
   </div>
 </section>
 </main>
@@ -187,8 +169,7 @@
     <details>
       <summary>Build it yourself</summary>
       <p>With JDK 17 and the Android SDK:</p>
-      <pre><code>./gradlew assembleRelease   # Retro Shell
-./gradlew assemblePlus      # Retro Shell Plus
+      <pre><code>./gradlew assembleRelease
 ./gradlew testDebugUnitTest</code></pre>
     </details>
     <p>Built by Akanksh. <a href="https://github.com/4kanksh">GitHub @4kanksh</a></p>
